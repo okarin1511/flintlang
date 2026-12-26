@@ -8,7 +8,7 @@
   <a href="https://github.com/okarin1511/flintlang/actions/workflows/ci.yml"><img src="https://github.com/okarin1511/flintlang/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/platform-macOS-lightgrey" alt="macOS">
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey" alt="macOS and Linux">
   <img src="https://img.shields.io/badge/status-v0.1%2C%20early-orange" alt="v0.1">
 </p>
 
@@ -56,7 +56,8 @@ flowchart LR
     E -- "an int past 64 bits, non-ASCII text, a mutated argument" --> F[that call runs in Python]
 ```
 
-- **Whole programs** that fit the typed subset compile to one binary (C++ via clang, about 0.3s, cached).
+- **Whole programs** that fit the typed subset compile to one binary (C++ via clang++ or g++, about
+  0.3s with clang++, cached).
 - **Hybrid mode** handles every other program: CPython runs it, and each function with a loop is
   compiled to a CPython extension the first time it's called, specialised to the argument types it
   actually receives.
@@ -67,7 +68,9 @@ flowchart LR
 
 ## Try it
 
-You need macOS with the Xcode command line tools (`clang++`) and [uv](https://docs.astral.sh/uv/).
+You need macOS or Linux with clang++ and [uv](https://docs.astral.sh/uv/). On macOS, clang++ comes
+with the Xcode command line tools. On Linux, g++ works too: set `FLINT_CXX=g++` to choose it, and
+Flint falls back to g++ on its own when clang++ is not installed.
 
 ```bash
 git clone https://github.com/okarin1511/flintlang && cd flintlang
@@ -127,7 +130,8 @@ the graph, and every row checks that the result equals NetworkX's. Timings vary 
 
 ## Honest limits
 
-- **macOS only so far.** CI runs on macOS; Linux is untested ([#3](https://github.com/okarin1511/flintlang/issues/3)).
+- **macOS and Linux.** CI runs the full test suite on macOS with clang++ and on Ubuntu with both
+  clang++ and g++. Windows is untested.
 - **The compiled subset is small:** no classes, exceptions, generators or nested functions natively.
   Code that uses them runs in CPython: correct, but not faster.
 - **Hybrid works per function.** One unsupported line in a big `main()` keeps that whole function in

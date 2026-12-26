@@ -5,7 +5,7 @@ Flint's syntax is Python's, so models write it fluently. Its semantics are
 chosen for speed: int is 64-bit, str is a byte string, every variable has one
 static type inferred from use. The program is parsed with Python's own parser,
 typed by unification, emitted as C++ against runtime/flint.h, and built with
-clang at -O2 using a cached precompiled header.
+clang++ or g++ at -O2, using a cached precompiled header with clang++.
 
   flint build main.py -o prog     compile
   flint run main.py [args]        compile (cached) and run
@@ -16,6 +16,7 @@ clang at -O2 using a cached precompiled header.
 import ast
 import hashlib
 import os
+import shutil
 import sys
 import time
 
@@ -23,8 +24,52 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.dirname(HERE)  # the directory holding the flintlang package
 RUNTIME = os.path.join(HERE, "runtime", "flint.h")
 CACHE = os.environ.get("FLINT_CACHE", os.path.join(os.path.expanduser("~"), ".cache", "flint"))
-CXX = os.environ.get("FLINT_CXX", "clang++")
-CXXFLAGS = ["-std=c++20", "-O2", "-w", "-ffp-contract=off"]  # no fused multiply-add: same rounding as Python
+
+
+def _default_cxx():
+    # clang++ everywhere it exists. Many Linux systems ship g++ without clang, and Flint builds
+    # with either, so fall back rather than fail on a missing compiler. FLINT_CXX always wins.
+    if os.environ.get("FLINT_CXX"):
+        return os.environ["FLINT_CXX"]
+    return "clang++" if shutil.which("clang++") or not shutil.which("g++") else "g++"
+
+
+CXX = _default_cxx()
+# -pthread: the runtime starts a worker thread. macOS links pthread from libSystem either way,
+# Linux needs it named. -ffp-contract=off: no fused multiply-add, same rounding as Python.
+CXXFLAGS = ["-std=c++20", "-O2", "-w", "-pthread", "-ffp-contract=off"]
+
+
+def uses_pch(cxx=None):
+    """Only clang takes -include-pch and the .pch format. g++ precompiled headers are a
+    different mechanism, so with g++ (or anything else) the header is parsed each build."""
+    return "clang" in os.path.basename(cxx or CXX).lower()
+
+
+def ext_link_flags(platform=None):
+    """Link flags for a CPython extension. macOS leaves Python symbols to be found in the
+    interpreter at load time. Linux ELF shared objects allow undefined symbols by default,
+    so -shared -fPIC is enough there and libpython stays unlinked."""
+    flags = ["-shared", "-fPIC"]
+    if (platform or sys.platform) == "darwin":
+        flags += ["-undefined", "dynamic_lookup"]
+    return flags
+
+
+def python_config():
+    """The python-config for the running interpreter, not whatever python3 is on PATH.
+    On Linux those are often different Pythons (a uv or venv interpreter beside a system
+    python3), and embedding the wrong one fails to compile or to load. FLINT_PYCONFIG wins."""
+    if os.environ.get("FLINT_PYCONFIG"):
+        return os.environ["FLINT_PYCONFIG"]
+    import sysconfig
+    names = [f"python{sysconfig.get_config_var('py_version_short')}-config", "python3-config"]
+    for base in (os.path.dirname(sys.executable), os.path.join(sys.base_prefix, "bin")):
+        for name in names:
+            candidate = os.path.join(base, name)
+            if os.path.exists(candidate):
+                return candidate
+    return "python3-config"
 
 
 _version = None
@@ -38,6 +83,9 @@ def version_hash():
         for f in ("compiler.py", "hybrid.py", os.path.join("runtime", "flint.h"), os.path.join("runtime", "flint_py.h")):
             with open(os.path.join(HERE, f), "rb") as fh:
                 h.update(fh.read())
+        # Cached binaries, extensions and hybrid decisions key on this hash, so switching
+        # compiler or platform must not reuse what another compiler built.
+        h.update(" ".join([CXX, sys.platform] + CXXFLAGS).encode())
         _version = h.hexdigest()[:12]
     return _version
 
@@ -1640,7 +1688,10 @@ class Compiler:
                        f'try {{ flint_main(); }} catch (...) {{ PyErr_SetString(PyExc_RuntimeError, "flint init failed"); return nullptr; }} '
                        f'return PyModule_Create(&module); }}')
         elif self.pymods or self.pyfrom:
-            out.append('int main(int argc, char** argv) { set_argv(argc, argv); flint_main(); flush_out(); '
+            # py_init first: argument evaluation order is unspecified, so a to_py() conversion
+            # in the first Python call can run before the import that would start CPython.
+            # g++ evaluates that way and PyList_New before Py_Initialize segfaults.
+            out.append('int main(int argc, char** argv) { set_argv(argc, argv); py_init(); flint_main(); flush_out(); '
                        'if (Py_IsInitialized()) PyRun_SimpleString("import sys; sys.stdout.flush()"); _exit(0); }')
         else:
             out.append("int main(int argc, char** argv) { set_argv(argc, argv); return flint_start(); }")
@@ -1820,7 +1871,7 @@ class Compiler:
         elif isinstance(op, ast.Div):
             body = f"{lhs} = tdiv({lhs}, {v});"
         elif isinstance(op, (ast.FloorDiv, ast.Mod)):
-            fn = "fdiv" if isinstance(op, ast.FloorDiv) else "fmod_"
+            fn = "fdiv_" if isinstance(op, ast.FloorDiv) else "fmod_"
             ct = "double" if tk == "float" else "i64"
             body = f"{lhs} = {fn}(({ct}){lhs}, ({ct})({v}));"
         elif isinstance(op, ast.Pow):
@@ -2271,7 +2322,7 @@ class Compiler:
                 return f"idiv((i64)({a}), (i64)({b}))"
             return f"tdiv((double)({a}), (double)({b}))"
         if isinstance(op, ast.FloorDiv):
-            return f"fdiv(({wide})({a}), ({wide})({b}))"
+            return f"fdiv_(({wide})({a}), ({wide})({b}))"
         if isinstance(op, ast.Mod):
             return f"fmod_(({wide})({a}), ({wide})({b}))"
         if isinstance(op, ast.Pow):
@@ -2492,22 +2543,43 @@ class Compiler:
             raise FlintError(n, "internal: call was not typed")
         if tag[0] == "user":
             fn = self.fns[tag[1]]
-            vals = {}
+            # Sequence the arguments in source order: C++ argument evaluation order is
+            # unspecified, and g++ runs them right to left where Python runs left to right.
+            decls, vals = [], {}
             for a, p in zip(args, fn.params):
-                vals[p] = self.g(a)
-            for k, v in kw.items():
-                vals[k] = self.g(v)
+                v = self.fresh("_a")
+                decls.append(f"{self.ct(fn.ptv[p])} {v} = {self.g(a)};")
+                vals[p] = v
+            for k, node in kw.items():
+                v = self.fresh("_a")
+                decls.append(f"{self.ct(fn.ptv[k])} {v} = {self.g(node)};")
+                vals[k] = v
             defaults = fn.node.args.defaults
             for p, dflt in zip(fn.params[len(fn.params) - len(defaults):], defaults):
                 if p not in vals:
                     vals[p] = self.g(dflt)
-            return f"f_{fn.name}({', '.join(f'({self.ct(fn.ptv[p])})({vals[p]})' for p in fn.params)})"
+            call = f"f_{fn.name}({', '.join(f'({self.ct(fn.ptv[p])})({vals[p]})' for p in fn.params)})"
+            if not decls:
+                return call
+            return f"([&]() {{ {' '.join(decls)} return {call}; }}())"
         if tag[0] == "py":
             f = n.func
+            # Sequence the callable and conversions in source order, as for user calls.
+            # This also starts CPython through the import before any to_py conversion.
             fc = f'py_attr({self.g(f.value)}, "{f.attr}")' if isinstance(f, ast.Attribute) else self.g(f)
-            pa = ", ".join(f"to_py({self.g(a)})" for a in args)
-            pk = ", ".join(f'{{"{k}", to_py({self.g(v)})}}' for k, v in kw.items())
-            return f"py_call({fc}, {{{pa}}}{', {' + pk + '}' if pk else ''})"
+            decls = [f"auto _f = {fc};"]
+            pa = []
+            for a in args:
+                v = self.fresh("_a")
+                decls.append(f"auto {v} = to_py({self.g(a)});")
+                pa.append(v)
+            pk = []
+            for k, node in kw.items():
+                v = self.fresh("_a")
+                decls.append(f"auto {v} = to_py({self.g(node)});")
+                pk.append(f'{{"{k}", {v}}}')
+            call = f"py_call(_f, {{{', '.join(pa)}}}{', {' + ', '.join(pk) + '}' if pk else ''})"
+            return f"([&]() {{ {' '.join(decls)} return {call}; }}())"
         if tag[0] == "b":
             return self.g_builtin(n, tag[1], args, kw)
         return self.g_method(n, tag[1], tag[2], self.g(n.func.value), args, kw)
@@ -2516,13 +2588,32 @@ class Compiler:
         G = lambda i: self.g(args[i])  # noqa: E731
         tv = self.t(n)
         if c == "print":
-            sep = self.g(kw["sep"]) if "sep" in kw else cstr(" ")
-            end = self.g(kw["end"]) if "end" in kw else cstr("\n")
+            # Python evaluates the arguments left to right, then the keywords. C++ leaves
+            # function argument order unspecified and g++ evaluates right to left, so
+            # print(heapreplace(h, x), heappop(h)) would run the calls backwards. Sequence
+            # every argument into a temporary first; container copies share storage, so a
+            # list printed beside a call that mutates it still shows the final state.
+            decls, vals = [], []
+            for a in args:
+                v = self.fresh("_p")
+                decls.append(f"auto {v} = {self.g(a)};")
+                vals.append(v)
+            kwvals = {}
+            for k, node in kw.items():
+                if k == "file" and self.canonical(node) in ("sys.stdout", "sys.stderr"):
+                    continue  # not a typed value; the err flag below carries it
+                v = self.fresh("_p")
+                decls.append(f"auto {v} = {self.g(node)};")
+                kwvals[k] = v
+            sep = kwvals.get("sep", cstr(" "))
+            end = kwvals.get("end", cstr("\n"))
             err = "true" if "file" in kw and self.canonical(kw["file"]) == "sys.stderr" else "false"
-            vals = "".join(f", {self.g(a)}" for a in args)
+            joined = "".join(f", {v}" for v in vals)
             if "file" in kw and self.canonical(kw["file"]) not in ("sys.stdout", "sys.stderr"):
-                return f"pr_file({self.g(kw['file'])}, {sep}, {end}{vals})"
-            return f"pr({sep}, {end}, {err}{vals})"
+                call = f"pr_file({kwvals['file']}, {sep}, {end}{joined})"
+            else:
+                call = f"pr({sep}, {end}, {err}{joined})"
+            return f"([&]() {{ {' '.join(decls)} {call}; }}())"
         if c == "len":
             if isinstance(args[0], ast.Call) and self.canonical(args[0].func) == "range":
                 return f"len({self.g_aslist(args[0])})"
@@ -2666,7 +2757,7 @@ class Compiler:
             return f"f_open({G(0)}, {mode})"
         if c == "divmod":
             t = self.ct(arg(tv, 0))
-            return f"([&]() {{ {t} _a = {G(0)}, _b = {G(1)}; return std::tuple<{t}, {t}>(fdiv(_a, _b), fmod_(_a, _b)); }}())"
+            return f"([&]() {{ {t} _a = {G(0)}, _b = {G(1)}; return std::tuple<{t}, {t}>(fdiv_(_a, _b), fmod_(_a, _b)); }}())"
         if c == "pow":
             if kind(tv) == "float":
                 return f"f_pow((double)({G(0)}), (double)({G(1)}))"
@@ -2927,7 +3018,7 @@ def build_ext(cpp, modname):
     src = os.path.join(CACHE, f"{modname}.cpp")
     with open(src, "w") as f:
         f.write(cpp)
-    flags = ["-shared", "-fPIC"] + (["-undefined", "dynamic_lookup"] if sys.platform == "darwin" else [])
+    flags = ext_link_flags()
     r = subprocess.run([CXX] + CXXFLAGS + ["-DFLINT_EXT", "-include", RUNTIME, "-I", os.path.dirname(RUNTIME),
                         "-I", sysconfig.get_paths()["include"]] + flags + [src, "-o", so + ".tmp"],
                        capture_output=True, text=True)
@@ -2939,6 +3030,8 @@ def build_ext(cpp, modname):
 
 def pch():
     import subprocess
+    if not uses_pch():
+        return None
     with open(RUNTIME, "rb") as f:
         # clang pins the header's path and mtime, so a touched (even unchanged) header needs a new PCH
         h = hashlib.sha1(f.read() + " ".join([CXX, RUNTIME, str(os.stat(RUNTIME).st_mtime_ns)] + CXXFLAGS).encode()).hexdigest()[:12]
@@ -2955,17 +3048,25 @@ def build(path, out):
     import subprocess
     cpp = to_cpp(path)
     os.makedirs(CACHE, exist_ok=True)
-    key = hashlib.sha1((cpp + open(RUNTIME).read()).encode()).hexdigest()[:16]
+    key = hashlib.sha1((cpp + open(RUNTIME).read() + version_hash()).encode()).hexdigest()[:16]
     cached = os.path.join(CACHE, f"bin-{key}")
     if not os.path.exists(cached):
         src = os.path.join(CACHE, f"src-{key}.cpp")
         with open(src, "w") as f:
             f.write(cpp)
-        cmd = [CXX] + CXXFLAGS + ["-include-pch", pch(), "-include", RUNTIME, src, "-o", cached + ".tmp"]
+        p = pch()
+        cmd = [CXX] + CXXFLAGS + (["-include-pch", p] if p else []) + ["-include", RUNTIME, src, "-o", cached + ".tmp"]
         if cpp.startswith('#include "flint_py.h"'):
-            pc = os.environ.get("FLINT_PYCONFIG", "python3-config")
+            pc = python_config()
+            if not (os.path.exists(pc) or shutil.which(pc)):
+                sys.stderr.write(f"{path}: internal error: {pc} not found, so this program cannot embed CPython\n")
+                sys.exit(2)
             inc = subprocess.run([pc, "--includes"], capture_output=True, text=True).stdout.split()
             ld = subprocess.run([pc, "--embed", "--ldflags"], capture_output=True, text=True).stdout.split()
+            if sys.platform.startswith("linux"):
+                # The embedded binary must find libpython at run time. It often lives in a
+                # uv or venv prefix that is not on the loader path, so record where it was.
+                ld += ["-Wl,-rpath," + flag[2:] for flag in ld if flag.startswith("-L")]
             cmd += ["-I", os.path.dirname(RUNTIME)] + inc + ld
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:

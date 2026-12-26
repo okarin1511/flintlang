@@ -6,13 +6,29 @@ on:
 
 jobs:
   test:
-    # macOS: the platform Flint is developed and measured on (Linux support is untested).
-    runs-on: macos-latest
-    timeout-minutes: 20
+    # macOS with clang++ is where Flint is developed and measured. Ubuntu runs the same
+    # suite with clang++ and with g++, so Linux support is checked on every change.
+    name: test (${{ matrix.os }}, ${{ matrix.cxx }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            cxx: clang++
+          - os: ubuntu-latest
+            cxx: clang++
+          - os: ubuntu-latest
+            cxx: g++
     steps:
       - uses: actions/checkout@v4
+      - if: runner.os == 'Linux' && matrix.cxx == 'clang++'
+        run: sudo apt-get update && sudo apt-get install -y clang
       - uses: astral-sh/setup-uv@v5
       - run: make setup
         env:
           PYTHON_VERSION: "3.13"
       - run: make test
+        env:
+          FLINT_CXX: ${{ matrix.cxx }}

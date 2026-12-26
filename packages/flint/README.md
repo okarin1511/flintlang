@@ -23,7 +23,9 @@ flint emit app.py              the generated C++
 flint init [dir]               make Claude Code write Flint in that project
 ```
 
-Needs clang++ (and em++ for `--web`). Layout: `src/flintlang/compiler.py` (parse, infer types by
+Needs clang++ on macOS, or clang++ or g++ on Linux (`FLINT_CXX` chooses, and g++ is picked when
+clang++ is missing; em++ for `--web`).
+Layout: `src/flintlang/compiler.py` (parse, infer types by
 unification, emit C++), `hybrid.py` (CPython fallback and `jit`), `runtime/flint.h` (containers,
 strings, I/O), `runtime/flint_py.h` (CPython interop). Tests: `tests/programs/*.py` must print the
 same under `flint run` as under CPython.
