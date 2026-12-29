@@ -1170,7 +1170,7 @@ inline Num n_add(Num a, Num b) { return n_fl(a, b) ? Num(a.f() + b.f()) : Num(ck
 inline Num n_sub(Num a, Num b) { return n_fl(a, b) ? Num(a.f() - b.f()) : Num(ck_sub(a.i, b.i)); }
 inline Num n_mul(Num a, Num b) { return n_fl(a, b) ? Num(a.f() * b.f()) : Num(ck_mul(a.i, b.i)); }
 inline double n_div(Num a, Num b) { return n_fl(a, b) ? tdiv(a.f(), b.f()) : idiv(a.i, b.i); }
-inline Num n_fdiv(Num a, Num b) { return n_fl(a, b) ? Num(fdiv(a.f(), b.f())) : Num(fdiv(a.i, b.i)); }
+inline Num n_fdiv(Num a, Num b) { return n_fl(a, b) ? Num(fdiv_(a.f(), b.f())) : Num(fdiv_(a.i, b.i)); }
 inline Num n_mod(Num a, Num b) { return n_fl(a, b) ? Num(fmod_(a.f(), b.f())) : Num(fmod_(a.i, b.i)); }
 inline Num n_pow(Num a, Num b) {  // int ** negative int is float ** float in CPython
   if (n_fl(a, b) || b.i < 0) return Num(f_pow(a.f(), b.f()));
@@ -1179,7 +1179,7 @@ inline Num n_pow(Num a, Num b) {  // int ** negative int is float ** float in CP
 inline Num n_neg(Num a) { return a.t == 2 ? Num(-a.d) : Num(ck_neg(a.i)); }
 inline Num n_pos(Num a) { return a.t == 2 ? a : Num(a.i); }  // +True is 1
 inline Num iabs(Num a) { return a.t == 2 ? Num(std::fabs(a.d)) : Num(iabs(a.i)); }
-inline Num fdiv(Num a, Num b) { return n_fdiv(a, b); }
+inline Num fdiv_(Num a, Num b) { return n_fdiv(a, b); }
 inline Num fmod_(Num a, Num b) { return n_mod(a, b); }
 inline i64 f2i(Num a) { return a.t == 2 ? f2i(a.d) : a.i; }
 inline i64 n_floor(Num a) { return a.t == 2 ? f2i(std::floor(a.d)) : a.i; }
