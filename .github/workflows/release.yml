@@ -9,8 +9,8 @@ jobs:
   build:
     runs-on: ubuntu-latest  # macOS hosted runners are often unavailable; Linux CI covers the build
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - name: Tag matches every package version
         run: |
           tag="${GITHUB_REF_NAME#v}"
@@ -39,7 +39,7 @@ jobs:
           a, b = 'the cat sat on the mat', 'a cat was sitting on the mat'
           want = rouge_scorer.RougeScorer(['rouge1', 'rougeL']).score(a, b)
           assert rouge_flint.RougeScorer(['rouge1', 'rougeL']).score(a, b) == want"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -54,7 +54,7 @@ jobs:
     permissions:
       id-token: write  # Trusted Publishing
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
@@ -69,7 +69,7 @@ jobs:
     permissions:
       id-token: write  # Trusted Publishing
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
@@ -84,7 +84,7 @@ jobs:
     permissions:
       id-token: write  # Trusted Publishing
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/

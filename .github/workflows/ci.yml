@@ -22,10 +22,10 @@ jobs:
           - os: ubuntu-latest
             cxx: g++
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - if: runner.os == 'Linux' && matrix.cxx == 'clang++'
         run: sudo apt-get update && sudo apt-get install -y clang
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - run: make setup
         env:
           PYTHON_VERSION: "3.13"
