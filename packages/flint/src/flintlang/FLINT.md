@@ -51,3 +51,12 @@ value is fine), arbitrary-precision ints.
 ## Python libraries
 Any other import (`numpy`, `pandas`, `re`, `json`, ...) runs through CPython. Its values are Python
 objects: call them normally, and convert results to Flint values with `int()`, `float()` or `str()`.
+
+## Flint's own output
+With no terminal on stderr (or `FLINT_FORMAT=json`), Flint writes each of its diagnostics as one JSON line
+on stderr: `{"flint":"error","code":"F-TYPE-OP","at":"app.py:3:5","why":"...","fix":"...","eg":"..."}`.
+`code` is stable (the table is `flintlang/reasons.py`), `at` is file:line:col, `fix` says what to change
+(on a code's first line in a run only), and `eg` is a concrete rewrite when there is one. A line from the
+program never starts with `{"flint":` unless the program prints that. A fix that says "Leave it"
+(F-BIGINT, F-NONASCII-INT, F-SURROGATE, ...) means the code is right as it is and runs in CPython.
+`FLINT_FORMAT=text` gives the text form.

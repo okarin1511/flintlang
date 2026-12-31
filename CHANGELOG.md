@@ -14,6 +14,25 @@ same version. The rule behind most entries: every observable difference from CPy
   that run natively went from 13/119 to 35/128, whole-program native from 5 to 12, and the geomean
   speedup over the original under python3 from 1.14x to 1.37x (median unchanged at 1.00x), with all
   57 outputs identical, for $4.06 of model calls.
+- Every reason Flint gives has a stable code, such as `F-INHERIT`, `F-NESTED-FN` or `F-NONASCII-INT`,
+  with what it means and the fix: one ordered table, `flintlang/reasons.py` (`flint advise`'s recipes
+  moved there). Tests read every FlintError raise site, every hybrid fallback and every reason a native
+  run restarts in CPython for, and fail on a message with no code.
+- Machine output by default when no terminal is watching: with stderr not a TTY (or `FLINT_FORMAT=json`),
+  `flint run` (under `FLINT_REPORT=1`), `build`, `emit` and `advise` write each diagnostic as one compact
+  JSON line on stderr, `{"flint":"fallback","code":"F-INHERIT","at":"app.py:17:1","fn":"Parser","why":"...","fix":"..."}`.
+  Each line starts with `{"flint":`; a code's fix is written once per run; the run report leaves out cold
+  code, as advise does. The program's own stdout and stderr are unchanged. `FLINT_FORMAT=text` keeps the
+  text. `FLINT_REPORT_JSON` entries gain `code`, `at` and `py_s`.
+
+### Changed
+
+- `flint advise --json`: each reason's `key` and `recipe` are now `code` and `fix`, and it has an `at`.
+
+### Fixed
+
+- The line a hybrid fallback reason names is the source's own: a comment or a blank line in a function
+  no longer shifts it.
 
 ## [0.2.1] - 2026-12-31
 

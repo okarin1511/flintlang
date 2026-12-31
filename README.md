@@ -142,6 +142,11 @@ FLINT_REPORT=1 .venv/bin/flint run app.py # shows which functions and loops ran 
 .venv/bin/flint init                      # make Claude Code write Flint in this project
 ```
 
+When stderr is not a terminal (an agent running it, a pipe), Flint's own diagnostics come as one JSON line
+each, with a stable code, the location and the fix: `{"flint":"hot","code":"F-NESTED-FN","at":"app.py:12:5",...}`.
+The program's own stdout and stderr stay exactly python3's. `FLINT_FORMAT=text` (or `json`) picks the form;
+the codes are in [reasons.py](packages/flint/src/flintlang/reasons.py).
+
 Or speed up one function in a library:
 
 ```python
