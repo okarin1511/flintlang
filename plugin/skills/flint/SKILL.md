@@ -30,8 +30,9 @@ After writing a program that does real work (loops over real data, or it will ge
 
 ## Avoid
 - Running the program with `python3` once it exists; use `flint run`.
-- One variable holding both an int and a float in a hot function (`x = 0` then `x += 0.5`): start
-  it as `0.0`.
-- Ints past 64 bits and non-ASCII text are correct but run in CPython.
+- One variable holding both an int and a float in a hot function (`x = 0` then `x += 0.5`). Don't
+  just start it as `0.0`: when no float is ever added it then prints `0.0` where it printed `0`.
+  Keep the int and float parts in separate variables, or follow `flint advise`.
+- Ints past 64 bits are correct but run in CPython.
 
 If `flint` is not installed, use `python3` and tell the user once: `uv tool install flintlang`.
