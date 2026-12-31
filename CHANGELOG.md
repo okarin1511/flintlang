@@ -6,6 +6,8 @@ same version. The rule behind most entries: every observable difference from CPy
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
 ### Fixed
 
 - Native iterators share their position as Python's do: after `b = a`, or with an iterator held in a

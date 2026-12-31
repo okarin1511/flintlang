@@ -1,7 +1,7 @@
 {
   "name": "flint",
   "description": "Run Python with Flint: `flint run app.py` gives the same output as python3 and compiles the hot code to native.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": {
     "name": "Aseem Khandekar"
   },

@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rouge-flint"
-version = "0.2.0"
+version = "0.2.1"
 description = "Google's rouge-score with its LCS and n-gram loops compiled to native code by Flint; identical scores"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Aseem Khandekar" }]
 readme = "README.md"
-dependencies = ["rouge-score>=0.1.2", "flintlang>=0.2.0"]
+dependencies = ["rouge-score>=0.1.2", "flintlang>=0.2.1"]
 
 [project.urls]
 Homepage = "https://github.com/okarin1511/flintlang"
