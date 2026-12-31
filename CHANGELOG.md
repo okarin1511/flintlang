@@ -6,6 +6,15 @@ same version. The rule behind most entries: every observable difference from CPy
 
 ## [Unreleased]
 
+### Changed
+
+- The Claude Code plugin's skill has agents write for the native subset from the first draft, and
+  run every program as `FLINT_REPORT=1 flint run`, fixing what it reports. On 20 tasks (Sonnet, one
+  run each), programs that compiled whole went from 9/20 with the previous skill to 15/20. All 20
+  stayed correct. Agents checked the report in 20/20 runs, against 2/20 when the check was a
+  separate step for programs that "do real work". The geomean speedup didn't move (1.55x to 1.53x):
+  the algorithm an agent picks varies more between runs than anything the skill says.
+
 ### Added
 
 - `adoption/corpus.py revise` runs the agent loop over the scoreboard corpus: `flint advise` on each

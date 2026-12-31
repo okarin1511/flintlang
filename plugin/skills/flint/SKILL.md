@@ -7,20 +7,40 @@ description: Use before running any Python you write, even a one-off calculation
 
 Flint is a compiler for Python. `flint run app.py` runs any Python program and prints exactly what
 `python3 app.py` prints; the functions and loops it can compile run as native code, and everything
-else (classes, exceptions, imports like `json`, `re`, `csv`, `http.server`, numpy) stays in CPython.
-There is no downside beyond a second or two of compiling on the first run (cached after that).
+else (inheritance, generators, nested functions, library objects like `csv`, `re`, `json`, numpy)
+stays in CPython. There is no downside beyond a second or two of compiling on the first run (cached).
+
+## Write it native from the start
+Nobody reads this code, so write it for the compiler: the shortest program inside Flint's native subset.
+- Valid Python 3. Every `def` fully annotated: `def bfs(g: list[str], s: int) -> int:`. Every empty
+  container annotated: `q: list[tuple[int, int]] = []`, `d: dict[str, int] = {}`.
+- Short local names. No comments, no docstrings, no `argparse`. Top-level code is fine, but keep heavy
+  loops in functions.
+- Flat top-level `def`s. No classes (use tuples and lists), no nested functions, no lambdas except
+  as `key=`, no `*args`/`**kwargs`, no `*` unpacking in calls, no `None` (use -1 or "" as a sentinel),
+  no generators, no decorators, no passing functions as values.
+- One type per variable, list element and dict value. ints are 64-bit.
+- Files: `open(p).read()`, `for ln in open(p):`, `with open(p, "w") as f: f.write(s)`. No keyword
+  arguments to `open`.
+- Parse simple formats by hand (`split`, `strip`, `int()`, `float()`) instead of `csv`, `json`, `re`:
+  library objects reaching a loop keep it in CPython. If one is unavoidable (`os.walk`, `hashlib`,
+  nested JSON), use it once at the top, turn results into plain `str`/`int`/`float`/`list`, and keep
+  the heavy loops in plain code.
+- Native: `int float bool str list dict set tuple`, `deque`, `defaultdict`, `Counter`; `math`, `heapq`,
+  `bisect`, `string`, `sys.argv`, `sys.stdin.read()`; comprehensions, f-strings, `sorted(key=)`, and
+  `try/except` with builtin exceptions.
 
 ## How
-- Write normal, idiomatic Python in a `.py` file. Plain loops over lists, dicts and strings are the
-  fast code; do not micro-optimise or reach for numpy just for speed.
-- Run it: `flint run app.py [args] < input` (same args, stdin and exit code as `python3`).
-- `FLINT_REPORT=1 flint run app.py` also reports, on stderr, the hot code that stayed in CPython and why.
+- Run it, every time, with the report on: `FLINT_REPORT=1 flint run app.py [args] < input` (same args,
+  stdin, output and exit code as `python3`). When everything compiled natively it prints nothing
+  extra. Otherwise it writes `{"flint":...}` lines on stderr with a `code`, `at` (file:line:col), `why`
+  and `fix`: apply the easy fixes, rerun, and check the output didn't change.
 - Library code (imported, not run as a script): `from flintlang import jit` and put `@jit` on the
   hot function.
 - `flint build app.py -o app` makes a standalone binary when the whole program fits the subset.
 
 ## Make the hot code native
-After writing a program that does real work (loops over real data, or it will get bigger inputs):
+For a program that does real work (loops over real data, or bigger inputs later), go further:
 1. Run `flint advise app.py [args] < input`. It runs the program, then writes JSON lines on stderr:
    a summary (`{"flint":"advise",...}`), then one `{"flint":"hot",...}` per spot that stayed in
    CPython, slowest first, with `code` (stable, e.g. `F-NESTED-FN`), `at` (file:line:col), `fn`,
