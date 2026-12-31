@@ -6,6 +6,15 @@ same version. The rule behind most entries: every observable difference from CPy
 
 ## [Unreleased]
 
+### Fixed
+
+- Native iterators share their position as Python's do: after `b = a`, or with an iterator held in a
+  tuple or list (a DFS keeping `(node, iter(...))` on a stack), advancing one advances it everywhere
+  (#38).
+- A native function called in a loop with the same long non-ASCII str converts, checks and indexes the
+  text once instead of on every call. A parser over a 582 KB non-ASCII JSON file went from over 15
+  minutes to 0.11 s (python3: 0.06 s) (#39).
+
 ## [0.2.0] - 2026-12-31
 
 ### Added
