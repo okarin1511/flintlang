@@ -3262,11 +3262,15 @@ class Compiler:
                 return f"set_const<{el}>({{{', '.join(f'({el})({self.g(e)})' for e in n.elts)}}})"
             return f"{self.ct(tv)}{{{', '.join(self.g(e) for e in n.elts)}}}"
         if isinstance(n, ast.Tuple):
-            return f"{self.ct(tv)}({', '.join(self.g(e) for e in n.elts)})"
+            vals, decls = self.in_order(n.elts)
+            code = f"{self.ct(tv)}({', '.join(vals)})"
+            return f"([&]() {{ {' '.join(decls)} return {code}; }}())" if decls else code
         if isinstance(n, ast.Dict):
             kt, vt = self.ct(arg(tv, 0)), self.ct(arg(tv, 1))
-            items = ", ".join(f"std::pair<{kt}, {vt}>({self.g(a)}, {self.g(b)})" for a, b in zip(n.keys, n.values))
-            return f"{self.ct(tv)}{{{items}}}"
+            vals, decls = self.in_order([x for kv in zip(n.keys, n.values) for x in kv])
+            items = ", ".join(f"std::pair<{kt}, {vt}>({a}, {b})" for a, b in zip(vals[::2], vals[1::2]))
+            code = f"{self.ct(tv)}{{{items}}}"
+            return f"([&]() {{ {' '.join(decls)} return {code}; }}())" if decls else code
         if isinstance(n, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
             return self.g_comp(n)
         if isinstance(n, ast.JoinedStr):
@@ -3417,6 +3421,24 @@ class Compiler:
                 return k if k <= 2**20 else None
             return None
         return lin(n) is not None and len(found) == 1
+
+    def in_order(self, elts):
+        """C++ for each of elts, evaluated left to right as Python does. A constructor's arguments are
+        evaluated in an unspecified order (g++ runs them right to left), so when any element can have
+        an effect, every element that isn't a constant goes in a temporary first, in source order."""
+        def pure(x):
+            return isinstance(x, (ast.Name, ast.Constant)) or (isinstance(x, ast.Attribute) and pure(x.value))
+        if len(elts) < 2 or all(pure(e) for e in elts):
+            return [self.g(e) for e in elts], []
+        vals, decls = [], []
+        for e in elts:
+            if isinstance(e, ast.Constant):
+                vals.append(self.g(e))
+                continue
+            v = self.fresh("_e")
+            decls.append(f"auto {v} = {self.g(e)};")
+            vals.append(v)
+        return vals, decls
 
     def g_cmp(self, op, l, r):
         a, b = self.g(l), self.g(r)
