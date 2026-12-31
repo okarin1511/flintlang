@@ -476,12 +476,13 @@ class Hybrid:
                 consts.append(ast.parse(f"{gname} = {inlinable(v)}").body[0])
             elif gname in self.globals:
                 known[gname] = describe(v)
-        target = ast.parse(ast.unparse(self.defs[name])).body[0] if hasattr(ast, "unparse") else None
-        if target is None:
+        if not hasattr(ast, "unparse"):
             return self.no(name, sig, "needs Python 3.9+")
+        import copy  # copies keep the source's lines and columns, for the errors (ast.dump, the key, leaves them out)
+        target = copy.deepcopy(self.defs[name])
         for a, t in zip(target.args.args, sig):
             a.annotation = ast.parse(t, mode="eval").body
-        others = [ast.parse(ast.unparse(f)).body[0] for f in fns if f.name != name]
+        others = [copy.deepcopy(f) for f in fns if f.name != name]
         for f in [target] + others:
             f.decorator_list = []
         mod = ast.Module(body=list(self.imports) + consts + [target] + others, type_ignores=[])
