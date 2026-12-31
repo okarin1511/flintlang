@@ -1056,10 +1056,15 @@ template <class T> struct Deque {
 };
 template <class T> Deque<T> deque_from(const List<T>& l) { Deque<T> r; r.d->v.assign(l.v->begin(), l.v->end()); return r; }
 
+// An iterator is shared like a Python object: a copy (b = a, a tuple or list holding it, an argument)
+// advances the same position, so `next(b)` after `next(a)` moves on, as in Python.
 template <class T> struct Iter {
   List<T> l;
-  i64 i = 0;
-  T next() { if (i >= l.size()) die("StopIteration", ""); return (*l.v)[i++]; }  // no message, as in Python
+  Rc<i64> p = Rc<i64>::make();
+  Iter() = default;
+  Iter(List<T> l_, i64 i) : l(l_) { *p = i; }
+  bool more() const { return *p < l.size(); }
+  T next() const { if (*p >= l.size()) die("StopIteration", ""); return (*l.v)[(*p)++]; }  // no message, as in Python
 };
 
 // ---------- len, truthiness, membership

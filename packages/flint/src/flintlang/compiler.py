@@ -3034,7 +3034,7 @@ class Compiler:
             out.append(f"{ind}for (i64 {i} = 0; {i} < len({lst}); {i}++) {{")
             body(out, d + 1, f"({el}){lst}[{i}]", etv)
         elif k == "iter":
-            out.append(f"{ind}while ({tmp}.i < len({tmp}.l)) {{")
+            out.append(f"{ind}while ({tmp}.more()) {{")
             body(out, d + 1, f"{tmp}.next()", arg(t, 0))
         else:
             raise FlintError(it, f"cannot loop over a {show(t)}")
