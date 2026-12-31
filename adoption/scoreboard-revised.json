@@ -1,6 +1,6 @@
 {
  "python": "Python 3.13.18",
- "flint_commit": "01216ed",
+ "flint_commit": "01216ed (deps, jsonparse: a02d056, after #40)",
  "date": "2026-12-31",
  "scale": 10,
  "programs": [
@@ -685,7 +685,7 @@
    ],
    "changed": true,
    "same_as_original": true,
-   "python_s_original": 0.0126,
+   "python_s_original": 0.0128,
    "python_exit": [
     1
    ],
@@ -693,11 +693,10 @@
     1
    ],
    "deterministic": true,
-   "identical": false,
-   "diff": "run 0, stdout line 1: python '1 cycle(s) found:' vs flint '2 cycle(s) found:'",
-   "python_s": 0.013,
-   "flint_s": 0.0191,
-   "flint_cold_s": 1.1301,
+   "identical": true,
+   "python_s": 0.0123,
+   "flint_s": 0.0173,
+   "flint_cold_s": 1.6049,
    "runs": 1,
    "reports": [],
    "mode": "native",
@@ -1498,7 +1497,7 @@
    ],
    "changed": true,
    "same_as_original": true,
-   "python_s_original": 0.4903,
+   "python_s_original": 0.3698,
    "python_exit": [
     0
    ],
@@ -1507,9 +1506,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.3558,
-   "flint_s": 224.2266,
-   "flint_cold_s": 33.5181,
+   "python_s": 0.3217,
+   "flint_s": 0.8059,
+   "flint_cold_s": 2.515,
    "runs": 1,
    "reports": [
     {
@@ -1532,7 +1531,7 @@
         "int",
         "str"
        ],
-       "how": "native"
+       "how": "python: a native call costs more than it saves (5.6 us native, 3.7 us in Python)"
       },
       {
        "function": "read_number",
@@ -1542,7 +1541,7 @@
         "int",
         "str"
        ],
-       "how": "native"
+       "how": "python: a native call costs more than it saves (4.2 us native, 1.1 us in Python)"
       },
       {
        "function": "main",
@@ -1601,12 +1600,11 @@
     ]
    ],
    "same_as_original_scaled": true,
-   "python_s_original_x1": 0.0511,
+   "python_s_original_x1": 0.0464,
    "scale": 10,
-   "identical_scaled": false,
-   "diff_scaled": "run 0: stdout lengths differ (8 vs 0 lines)",
-   "python_s_x1": 0.0446,
-   "flint_s_x1": 41.4367,
+   "identical_scaled": true,
+   "python_s_x1": 0.0412,
+   "flint_s_x1": 0.1079,
    "rerun_why_scaled": []
   },
   {

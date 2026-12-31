@@ -184,7 +184,7 @@ fixtures and the 10x ones. Any difference counts as a failure of the loop. The a
 `corpus/<task>/advice.txt`.
 
 <!-- revise:start -->
-Measured 2026-12-31: Flint `01216ed`, Python 3.13.18, 57 programs; revisions by `claude -p` (sonnet), $4.06 in model calls, plus 2 whose cost `claude -p` did not report (at most $0.30 each).
+Measured 2026-12-31: Flint `01216ed` (`deps` and `jsonparse` re-measured at `a02d056`, after #40), Python 3.13.18, 57 programs; revisions by `claude -p` (sonnet), $4.06 in model calls, plus 2 whose cost `claude -p` did not report (at most $0.30 each).
 
 | | before (as the agent wrote it) | after `flint advise` and one revision |
 |---|---|---|
@@ -192,13 +192,11 @@ Measured 2026-12-31: Flint `01216ed`, Python 3.13.18, 57 programs; revisions by 
 | programs the agent changed | | 47/57 |
 | whole program runs natively | 5/57 (9%) | 12/57 (21%) |
 | loop-bearing functions that run natively | **13/119 (11%)** | **35/128 (27%)** |
-| output identical to the original program's (python3 and `flint run`, agent's and 10x fixtures) | 57/57 (100%) | **55/57 (96%)** |
-| speedup, `flint run` over python3 of the same program, median / geomean | 1.00x / 1.15x | 1.00x / 1.38x |
-| speedup, revised under `flint run` over the original under python3 | | **1.00x / 1.41x** |
+| output identical to the original program's (python3 and `flint run`, agent's and 10x fixtures) | 57/57 (100%) | **57/57 (100%)** |
+| speedup, `flint run` over python3 of the same program, median / geomean | 1.00x / 1.14x | 1.00x / 1.33x |
+| speedup, revised under `flint run` over the original under python3 | | **1.00x / 1.37x** |
 
-Speedups are over the 54 programs timed in both (output identical, no fixed-time budget). A revision whose output differs from the original's, under python3 or under `flint run`, is a failure of the loop and is left out of them.
-
-Failures: deps (`flint run` differs from python3 on the revised program: run 0, stdout line 1: python '1 cycle(s) found:' vs flint '2 cycle(s) found:'); jsonparse (`flint run` differs from python3 on the revised program, 10x fixtures: run 0: stdout lengths differ (8 vs 0 lines)).
+Speedups are over the 56 programs timed in both (output identical, no fixed-time budget). A revision whose output differs from the original's, under python3 or under `flint run`, is a failure of the loop and is left out of them.
 
 | program | advice (hot spots, by recipe) | changed | functions native | python3 | flint before | flint after | speedup before | after |
 |---|---|---|---:|---:|---:|---:|---:|---:|
@@ -213,7 +211,7 @@ Failures: deps (`flint run` differs from python3 on the revised program: run 0, 
 | contacts | module-loop | yes | 0/2 -> 0/2 | 0.03s | 0.03s | 0.03s | 0.83x | 0.95x |
 | csv | library-values | yes | 0/1 -> 0/3 | 0.11s | 0.12s | 0.13s | 0.94x | 0.86x |
 | customers | module-loop | yes | 0/1 -> 0/1 | 0.30s | 0.30s | 0.28s | 1.00x | 1.07x |
-| deps | mixed-types | yes | 0/2 -> 2/2 | 0.01s | 0.02s | 0.02s | 0.89x | **differs** |
+| deps | mixed-types | yes | 0/2 -> 2/2 | 0.01s | 0.02s | 0.02s | 0.89x | 0.74x |
 | dice | module-loop | yes | 0/1 -> 0/1 | 0.02s | 0.03s | 0.03s | 1.00x | 0.93x |
 | du | nested-function, builtin-as-value | yes | 0/4 -> 0/3 | 0.07s | 0.08s | 0.07s | 0.88x | 1.00x |
 | epidemic | module-loop | yes | 0/1 -> 0/1 | 0.30s | 0.31s | 0.30s | 0.96x | 0.98x |
@@ -226,7 +224,7 @@ Failures: deps (`flint run` differs from python3 on the revised program: run 0, 
 | huffman | bytearray-arg, other | yes | 0/4 -> 0/4 | 3.57s | 3.77s | 4.11s | 0.99x | 0.87x |
 | invoices | module-loop | yes | 0/1 -> 0/1 | 0.99s | 1.05s | 0.52s | 1.05x | 1.91x |
 | islands | no hot code to rewrite | no | 2/2 -> 2/2 | 0.04s | 0.02s | 0.02s | 2.39x | 2.39x |
-| jsonparse | class-method, class-method, class-method, class-method | yes | 0/6 -> 1/6 | 0.49s | 0.39s | 224.23s | 0.99x | **differs** |
+| jsonparse | class-method, class-method, class-method, class-method | yes | 0/6 -> 1/6 | 0.37s | 0.39s | 0.81s | 0.99x | 0.46x |
 | ladder | module-loop, none | yes | 0/1 -> 1/1 | 0.04s | 0.03s | 0.04s | 0.97x | 0.96x |
 | latency | builtin-as-value, mutates-arg | yes | 0/1 -> 1/2 | 1.31s | 1.04s | 0.85s | 1.01x | 1.54x |
 | lcs | library-values | yes | 2/3 -> 3/3 | 18.71s | 1.27s | 1.27s | 14.59x | 14.72x |
@@ -263,23 +261,25 @@ Failures: deps (`flint run` differs from python3 on the revised program: run 0, 
 
 **What the loop does.** One pass of advice and revision almost triples the loop-bearing functions that run
 natively (13/119 to 35/128; the revisions split some functions, so the count grows) and takes whole-program
-native from 5 to 12 programs. The geomean speedup over the original program under python3 goes from 1.15x to
-1.41x on the same 54 programs. The median stays at 1.00x because most of the corpus finishes in well under
+native from 5 to 12 programs. The geomean speedup over the original program under python3 goes from 1.14x to
+1.37x on the same 56 programs. The median stays at 1.00x because most of the corpus finishes in well under
 half a second, where startup is the whole cost and there is nothing hot to fix. Where there was hot code the
 gains are large: `orbits` 17x (a numpy array passed as plain lists), `matmul` 14x (`zip(*b)` indexed
-explicitly), `queens` 9x (nested functions lifted), `cipher` 3.3x, `sorts` 2.5x, `sudoku` 2.2x. A few revisions
-cost a little on programs that take 20-300 ms (`events` 0.77x, `huffman` 0.87x, `csv` 0.86x).
+explicitly), `queens` 9x (nested functions lifted), `cipher` 3.3x, `sorts` 2.5x, `sudoku` 2.2x. Some revisions
+cost time: `jsonparse` 0.46x (its parser now makes thousands of small native calls, each converting the text
+argument), `events` 0.77x, `csv` 0.86x, `huffman` 0.87x.
 
-**Correctness.** Under python3, every one of the 57 revised programs prints and writes exactly what the
-original did, on the agent's fixtures and the 10x ones. The two failures under `flint run` are Flint bugs that
-the revisions exposed, not rewrites that changed behaviour, and they count as failures here as measured:
+**Correctness.** All 57 revised programs print and write exactly what the originals did, under python3 and
+under `flint run`, on the agent's fixtures and the 10x ones. The first measurement had two failures, both Flint
+bugs that the revisions exposed rather than rewrites that changed behaviour. They were fixed in #40, and the
+two programs were re-measured with the same `revised.py` and no new model calls:
 
 - `deps` ([#38](https://github.com/okarin1511/flintlang/issues/38)): renaming a loop variable let the whole
   program compile, and native code copied an iterator kept in a tuple on a stack where Python shares it, so the
   DFS found two cycles instead of one.
-- `jsonparse` ([#39](https://github.com/okarin1511/flintlang/issues/39)): correct output at 1x, but each native
-  call re-converted the 582 KB non-ASCII text it was passed (41 s against python3's 0.04 s), so a 10x run hit the
-  timeout.
+- `jsonparse` ([#39](https://github.com/okarin1511/flintlang/issues/39)): every native call re-converted the
+  582 KB non-ASCII text it was passed, which took 41 s against python3's 0.04 s, so the 10x run timed out. Now
+  it takes 0.11 s.
 
 The loop is also no better than the inputs it was run on: the agent was told the output must stay identical
 for any input, but the check here covers only the fixtures.
