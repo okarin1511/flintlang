@@ -7,17 +7,27 @@ English. The codes are stable: a code is never renamed or reused for another mea
 
 REASONS is ordered: the first pattern that matches the message wins (tests check that each entry's example
 message gets its own code, and that every message Flint can produce gets one other than F-OTHER).
+
+Machine output. When nobody is watching (stderr is not a terminal, or FLINT_FORMAT=json), `flint run`, `build`,
+`emit` and `advise` write each diagnostic as one compact JSON line on stderr instead of text:
+
+    {"flint":"fallback","code":"F-INHERIT","at":"app.py:17:1","fn":"Parser","why":"...","fix":"..."}
+
+Every such line starts with `{"flint":`, which no program output is mistaken for unless the program prints that
+itself; FLINT_REPORT_JSON=path keeps Flint's run report out of stderr entirely. Diagnostics appear only where
+the text ones do (FLINT_REPORT=1, a compile error, advise, a Flint bug), so a program's own stdout and stderr
+are exactly python3's. A code's `fix` is written once per run: later lines with the same code leave it out.
+FLINT_FORMAT=text keeps the text.
 """
+import json
+import os
 import re
-from typing import NamedTuple
+import sys
+from collections import namedtuple
 
-
-class Reason(NamedTuple):
-    code: str
-    pattern: str
-    what: str     # what the code means, in a few words (the table in FLINT.md)
-    fix: str      # what to do about it: the rewrite recipe `flint advise` gives, keeping the output identical
-    example: str  # a message Flint gives for it
+# code; pattern on the message; what the code means, in a few words; fix: what to do about it, the rewrite recipe
+# `flint advise` gives (it keeps the output identical); example: a message Flint gives for it.
+Reason = namedtuple("Reason", "code pattern what fix example")
 
 
 R = Reason
@@ -371,3 +381,74 @@ def classify(reason):
 
 def code(reason):
     return classify(reason).code
+
+
+def machine():
+    """True when diagnostics go to a program: FLINT_FORMAT=json, or (unless FLINT_FORMAT=text) stderr is not a terminal."""
+    fmt = os.environ.get("FLINT_FORMAT", "")
+    if fmt in ("json", "text"):
+        return fmt == "json"
+    try:
+        return not sys.stderr.isatty()
+    except (AttributeError, ValueError):  # stderr replaced or closed: no terminal there
+        return True
+
+
+_told = set()  # codes whose fix this process has written
+
+
+def record(kind, why, at=None, fn=None, eg=None, fix=None, **extra):
+    """One diagnostic as a dict, keys in output order: flint, code, at, fn, extra..., why, fix (once per code: the
+    code's own, or `fix`), eg (a concrete rewrite, when the compiler has one)."""
+    r = classify(why)
+    out = {"flint": kind, "code": r.code}
+    if at:
+        out["at"] = at
+    if fn:
+        out["fn"] = fn
+    out.update(extra)
+    out["why"] = bare(why)
+    if r.code not in _told:
+        _told.add(r.code)
+        out["fix"] = fix or r.fix
+    if eg:
+        out["eg"] = eg
+    return out
+
+
+def line(d):
+    return json.dumps(d, separators=(",", ":")) + "\n"
+
+
+def whole(what):
+    """(why, at) from what a run memo says keeps a program hybrid: "file.py:line: message" and a tab and the column."""
+    why, _, col = what.partition("\t")
+    m = re.match(r"(.*?):(\d+): ", why)
+    if not m:
+        return why, None
+    return why, at(m.group(1), int(m.group(2)), int(col) if col.isdigit() else None)
+
+
+def report_hybrid(what):
+    """FLINT_REPORT's line for a program that runs hybrid; `what` is the run memo's "file.py:line: message[\tcol]"."""
+    why, where = whole(what)
+    if machine():
+        emit("hybrid", why, at=where)
+    else:
+        sys.stderr.write(f"flint: whole program stays hybrid ({why})\n")
+
+
+def emit(kind, why, **kw):
+    """Writes one diagnostic line to stderr."""
+    sys.stderr.write(line(record(kind, why, **kw)))
+    sys.stderr.flush()
+
+
+def at(path, lineno=None, col=None, start=None):
+    """`file:line:col` (or less, when they are unknown), the file relative to `start` (the working directory) if in it."""
+    try:
+        rel = os.path.relpath(path, start)
+        path = path if rel.startswith("..") else rel
+    except ValueError:  # another drive (Windows)
+        pass
+    return path + (f":{lineno}" if lineno else "") + (f":{col}" if lineno and col else "")

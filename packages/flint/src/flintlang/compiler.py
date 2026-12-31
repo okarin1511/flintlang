@@ -22,7 +22,7 @@ import sys
 import time
 import tokenize
 
-from flintlang import unidata
+from flintlang import reasons, unidata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.dirname(HERE)  # the directory holding the flintlang package
@@ -4233,7 +4233,10 @@ def build(path, out):
         if cpp.startswith('#include "flint_py.h"'):
             pc = python_config()
             if not (os.path.exists(pc) or shutil.which(pc)):
-                sys.stderr.write(f"{path}: internal error: {pc} not found, so this program cannot embed CPython\n")
+                if reasons.machine():
+                    reasons.emit("error", f"internal error: {pc} not found, so this program cannot embed CPython", at=path)
+                else:
+                    sys.stderr.write(f"{path}: internal error: {pc} not found, so this program cannot embed CPython\n")
                 sys.exit(2)
             inc = subprocess.run([pc, "--includes"], capture_output=True, text=True).stdout.split()
             ld = subprocess.run([pc, "--embed", "--ldflags"], capture_output=True, text=True).stdout.split()
@@ -4262,8 +4265,8 @@ description: Write new programs, scripts, CLIs, data-processing jobs and algorit
 # Writing Flint
 
 Save the program as a `.py` file and run it with `flint run file.py < input` (it compiles, caches
-and runs). `flint build file.py -o prog` makes a binary. If the compiler reports an error it prints a
-`fix:` line; apply it and rerun. Imports Flint does not implement natively (numpy, pandas, torch, ...)
+and runs). `flint build file.py -o prog` makes a binary. If the compiler reports an error it gives a
+fix (a `fix:` line, or the `fix` and `eg` of its JSON line); apply it and rerun. Imports Flint does not implement natively (numpy, pandas, torch, ...)
 run through CPython automatically; convert their results with int(), float() or str().
 
 """
@@ -4307,8 +4310,12 @@ def build_web(path, out, node=False):
                         ["-sMODULARIZE=1", "-sEXPORT_ES6=1", "-sEXPORTED_RUNTIME_METHODS=HEAPF64,HEAP64", "-sENVIRONMENT=web"]),
                        capture_output=True, text=True)
     if r.returncode != 0:
-        sys.stderr.write(f"{path}: internal error: emcc rejected generated code ({src})\n")
-        sys.stderr.write("\n".join(r.stderr.splitlines()[:12]) + "\n")
+        if reasons.machine():
+            reasons.emit("error", f"internal error: emcc rejected generated code ({src})", at=path,
+                         detail="\n".join(r.stderr.splitlines()[:12]))
+        else:
+            sys.stderr.write(f"{path}: internal error: emcc rejected generated code ({src})\n")
+            sys.stderr.write("\n".join(r.stderr.splitlines()[:12]) + "\n")
         sys.exit(2)
 
 
@@ -4388,7 +4395,7 @@ def main(argv):
                 os.execv(known[1], [known[1]] + argv[2:])
             if known and known[0] == "hybrid":
                 if os.environ.get("FLINT_REPORT") == "1":
-                    sys.stderr.write(f"flint: whole program stays hybrid ({known[1]})\n")
+                    reasons.report_hybrid(known[1])
                 exe = None
             else:
                 try:
@@ -4402,13 +4409,18 @@ def main(argv):
                     import subprocess
                     transient = isinstance(e, (OSError, subprocess.SubprocessError))  # a compiler that could not run
                     if not isinstance(e, FlintError):
-                        sys.stderr.write(f"flint: internal error compiling {path}; it runs in Python (please report "
-                                         f"it: https://github.com/okarin1511/flintlang/issues)\n  {type(e).__name__}: {e}\n")
+                        if reasons.machine():
+                            reasons.emit("warn", f"internal error: {type(e).__name__}: {e}".splitlines()[0], at=path)
+                        else:
+                            sys.stderr.write(f"flint: internal error compiling {path}; it runs in Python (please "
+                                             f"report it: https://github.com/okarin1511/flintlang/issues)\n  "
+                                             f"{type(e).__name__}: {e}\n")
                         e = FlintError(type("N", (), {"lineno": 0, "col_offset": 0})(), f"internal error: {type(e).__name__}: {e}")
                     # Not compilable as a whole: run it in CPython with loop-heavy functions compiled natively.
-                    why = f"{path}:{e.line}: {e.msg}"
+                    # The memo keeps the column after a tab, for the JSON report.
+                    why = f"{path}:{e.line}: {e.msg}" + (f"\t{e.col}" if e.line else "")
                     if os.environ.get("FLINT_REPORT") == "1":
-                        sys.stderr.write(f"flint: whole program stays hybrid ({why})\n")
+                        reasons.report_hybrid(why)
                     if not transient:
                         save_memo(memo, f"hybrid\t{why}")
                     exe = None
@@ -4428,19 +4440,33 @@ def main(argv):
             os.execv(exe, [exe] + argv[2:])
         return 0
     except SourceError as e:
-        sys.stderr.write(f"{e}\n")
+        if reasons.machine():
+            reasons.emit("error", str(e).removeprefix("flint: "), at=path)
+        else:
+            sys.stderr.write(f"{e}\n")
         return 2
     except FlintError as e:
-        sys.stderr.write(f"{path}:{e.line}:{e.col}: error: {e.msg}\n")
-        if e.fix:
-            sys.stderr.write(f"  fix: {e.fix}\n")
+        if reasons.machine():
+            reasons.emit("error", e.msg, at=reasons.at(path, e.line, e.col), eg=e.fix)
+        elif e.fix:
+            sys.stderr.write(f"{path}:{e.line}:{e.col}: error: {e.msg}\n  fix: {e.fix}\n")
+        else:
+            sys.stderr.write(f"{path}:{e.line}:{e.col}: error: {e.msg}\n")
         return 1
     except BackendError as e:
-        sys.stderr.write(f"{path}: internal error: {e}\n")
+        if reasons.machine():
+            first, _, rest = str(e).partition("\n")
+            reasons.emit("error", "internal error: " + first, at=path, detail=rest)
+        else:
+            sys.stderr.write(f"{path}: internal error: {e}\n")
         return 2
     except BackendUnavailable as e:
-        sys.stderr.write(f"{path}: error: {e}\n")
+        if reasons.machine():
+            reasons.emit("error", str(e), at=path)
+        else:
+            sys.stderr.write(f"{path}: error: {e}\n")
         return 2
+
 
 
 def cli():

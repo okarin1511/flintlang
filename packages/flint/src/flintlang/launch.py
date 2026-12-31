@@ -196,7 +196,8 @@ def fast_run(argv):
         os.environ["FLINT_RERUN_WHY"] = rerun[1]
         os.environ["FLINT_RERUN_REMEMBERED"] = "1"
     elif report:
-        sys.stderr.write(f"flint: whole program stays hybrid ({what})\n")
+        from flintlang import reasons
+        reasons.report_hybrid(what)
     path = os.path.abspath(path)  # CPython runs a script under its absolute path (tracebacks, __file__)
     plain = plain_marker(memo, argv[2:])
     if not report and not os.environ.get("FLINT_REPORT_JSON") and os.path.exists(plain):

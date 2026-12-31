@@ -90,7 +90,7 @@ def test_missing_headers_is_loud(tmp_path, capsys, monkeypatch):
             return s
     """)
     assert m.total3([1, 2]) == 3
-    assert "no Python.h" in capsys.readouterr().err
+    assert "Python.h" in capsys.readouterr().err  # text on a terminal, a JSON line (F-NO-HEADERS) here
 
 
 def test_sets_keep_python_order_across_the_boundary(tmp_path):

@@ -99,7 +99,7 @@ def test_restart_reuses_decisions_but_not_stale_constants(tmp_path):
     for arg in ["7", "7", "11", "7"]:
         want = subprocess.run([sys.executable, str(p), arg], capture_output=True, text=True)
         got = subprocess.run([sys.executable, "-m", "flintlang", "run", str(p), arg], capture_output=True, text=True,
-                             env={**__import__("os").environ, "FLINT_REPORT": "1"})
+                             env={**__import__("os").environ, "FLINT_REPORT": "1", "FLINT_FORMAT": "text"})
         assert got.stdout == want.stdout
         assert "f(int) -> native" in got.stderr
 
@@ -110,7 +110,7 @@ def test_report_gives_the_real_reason_for_globals(tmp_path):
            "    return [f(x) for x in xs]\n\n\nprint(look('x'), apply_all(['p']))\n")
     (tmp_path / "prog.py").write_text(src)
     got = subprocess.run([sys.executable, "-m", "flintlang", "run", str(tmp_path / "prog.py")], capture_output=True,
-                         text=True, env={**__import__("os").environ, "FLINT_REPORT": "1"})
+                         text=True, env={**__import__("os").environ, "FLINT_REPORT": "1", "FLINT_FORMAT": "text"})
     assert got.stdout == "3 ['P']\n"
     assert "look(str) -> python: line 11: reads global TABLE (a dict" in got.stderr
     assert "apply_all(list[str]) -> python: line 16: shout is a function" in got.stderr
@@ -235,7 +235,7 @@ def test_loops_of_functions_that_stay_in_python_are_outlined(tmp_path):
     prog = os.path.join(os.path.dirname(__file__), "programs", "outline_loops.py")
     data = open(prog[:-3] + ".in").read()
     got = subprocess.run([sys.executable, "-m", "flintlang", "run", prog], input=data, capture_output=True, text=True,
-                         env={**os.environ, "FLINT_REPORT": "1"})
+                         env={**os.environ, "FLINT_REPORT": "1", "FLINT_FORMAT": "text"})
     report = got.stderr
     assert "main: loop at line 16 (int, int, int, int) -> native" in report
     assert "main: loop at line 26 (int, int) -> native" in report
@@ -328,7 +328,7 @@ def test_missing_file_reports_clean_error(tmp_path, args):
     missing = str(tmp_path / "missing.py")
     cmd, extra = args[0], args[1:]
     got = subprocess.run([sys.executable, "-m", "flintlang", cmd, missing] + extra,
-                         capture_output=True, text=True)
+                         capture_output=True, text=True, env={**os.environ, "FLINT_FORMAT": "text"})
     assert got.returncode == 2
     assert got.stdout == ""
     assert "Traceback" not in got.stderr
@@ -400,7 +400,7 @@ def test_classes_flint_does_not_compile_run_in_python(tmp_path, src):
     p = tmp_path / "prog.py"
     p.write_text(src)
     b = subprocess.run([sys.executable, "-m", "flintlang", "build", str(p), "-o", str(tmp_path / "prog")],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, env={**os.environ, "FLINT_FORMAT": "text"})
     assert b.returncode == 1 and "error:" in b.stderr  # a FlintError, never a C++ backend failure
     want = run([], tmp_path, src)
     got = run(["-m", "flintlang", "run"], tmp_path, src)
