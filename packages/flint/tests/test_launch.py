@@ -121,6 +121,11 @@ ADAPTIVE = [
     "import re, sys\ndef first(k):\n    s = 0\n    for line in sys.stdin:\n        s += len(line) * k\n    return s\n"
     "print([first(k) for k in range(20)])\n",
     SLOW_FIRST_CALL,
+    # A native function with scalar arguments called often, then with other types, an int that outgrows
+    # 64 bits inside it, and an inlined global rebound.
+    "import re\nK = 3\ndef f(x, n):\n    s = 0\n    for i in range(n):\n        s += x * K + i\n    return s\n\n"
+    "t = 0\nfor j in range(200):\n    t += f(j, 20000)\nprint(t)\n"
+    "print(f(True, 5), f(1.5, 5), f(2 ** 70, 2), f(2 ** 61, 5), f('ab', 0), f(4, 9))\nK = 5\nprint(f(2, 2000), f(3, 9))\n",
 ]
 
 

@@ -38,6 +38,7 @@ SAMPLES = 8       # timed calls each way, native and Python, for a function whos
 CHEAP = 50e-6     # a native call quicker than this (in seconds) may cost more in the wrapper than it saves
 MARGIN = 1.25     # a cheap native call must be this many times faster than Python to keep (its median call)
 WINS = 4          # Python calls this many times slower than the native ones so far end a trial early, for native
+SCALAR = frozenset(("int", "float", "str", "bool"))  # argument types the native side checks as strictly as type_sig
 PAYOFF = 20       # native code assumed at most this many times faster, when weighing it against hybrid's setup
 REPORT_JSON = os.environ.get("FLINT_REPORT_JSON")
 EXPLAIN = REPORT or bool(REPORT_JSON)  # record why each call ran in Python (flint advise sets it too)
@@ -411,7 +412,7 @@ class Hybrid:
         self.retired = set()     # functions whose callers now reach their Python version directly
         self.adaptive = False    # flint run: measure tiny native calls, retire wrappers that only run Python
         self.escapes = escaping_names(tree)
-        self.native_time = 0.0   # seconds spent in native calls (and in the wrapper code around them)
+        self.native_time = 0.0   # seconds spent in native calls and the wrapper code around them (see counted_enough)
         self.started = None      # when the program's own code started, after hybrid's own setup
         self.originals = dict(self.defs)  # nothing changes these nodes: outlining works on a deep copy
 
@@ -614,6 +615,8 @@ class Hybrid:
         orig = fn
         python_calls = [0]
         depth = [0]
+        fast = [None, (), None]  # the one native function for scalar arguments, its inlined globals, its signature
+        fast_off = [False]       # a call's arguments did not fit it once: every call takes the full path
 
         def py():
             return hybrid.python_impl(name, orig) if hybrid.outlining else orig
@@ -636,6 +639,25 @@ class Hybrid:
                 hybrid.inner = outer + took
 
         def call(*args, **kw):
+            impl = fast[0]
+            if impl is not None and not kw:
+                # The common case, kept short: the native function checks and converts its arguments itself,
+                # and turns away any that do not fit its signature exactly (see settle()).
+                g = hybrid.globals
+                for n, v in fast[1]:
+                    if g.get(n, fast) is not v:
+                        fast[0] = None  # a global it inlined was rebound: the full path compiles again
+                        return call(*args)
+                try:
+                    return impl(*args)
+                except RuntimeError as e:
+                    why = str(e)
+                    if not why.startswith("__flint_fallback__"):
+                        raise
+                if why.startswith(("__flint_fallback__: argument ", "__flint_fallback__: wrong number")):
+                    fast[0], fast_off[0] = None, True  # other types: from now on every call finds its signature
+                    return call(*args)
+                return fell_back(fast[2], args, why)
             if name in hybrid.retired or kw:
                 return timed(args, kw) if TIMED else py()(*args, **kw)
             t0 = perf_counter() if trials else 0.0
@@ -665,7 +687,10 @@ class Hybrid:
                 return python(args, RETIRE)
             trial = trials.get(sig) if trials else None
             if trial is None:
-                return native(impl, sig, args)
+                out = native(impl, sig, args)
+                if not fast_off[0]:
+                    settle(impl, sig)
+                return out
             return measure(impl, sig, args, trial, t0)
 
         def measure(impl, sig, args, trial, t0):
@@ -700,6 +725,14 @@ class Hybrid:
                                                   f"({nat_s * 1e6:.1f} us native, {py_s * 1e6:.1f} us in Python)")
             return out
 
+        def settle(impl, sig):
+            """Calls with scalar arguments skip the signature check once the native function is final: its own
+            conversion turns away any argument that does not fit (another type, an int past 64 bits, a str with
+            a lone surrogate) exactly where type_sig() would have picked another signature. Not while the
+            native time still has to be counted (for remember_plain), or is reported (TIMED)."""
+            if fast[0] is None and not TIMED and SCALAR.issuperset(sig) and hybrid.counted_enough():
+                fast[0], fast[1], fast[2] = impl, tuple(hybrid.deps.get((name, sig), ())), sig
+
         def python(args, enough):
             python_calls[0] += 1
             if python_calls[0] >= enough and hybrid.adaptive and not any(cache.values()):
@@ -727,6 +760,13 @@ class Hybrid:
         call.__name__ = name
         call.__wrapped__ = fn
         return call
+
+    def counted_enough(self):
+        """Whether the native time counted so far already keeps the next run hybrid (see remember_plain), so
+        native calls no longer need timing. Library code (@jit) never needs it."""
+        if self.started is None:
+            return True
+        return self.native_time * PAYOFF >= self.started - launch.T0
 
     def may_measure(self, name):
         """Whether calls of `name` may alternate between native and Python code to time both: not when
