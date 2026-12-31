@@ -6,6 +6,15 @@ same version. The rule behind most entries: every observable difference from CPy
 
 ## [Unreleased]
 
+### Added
+
+- `adoption/corpus.py revise` runs the agent loop over the scoreboard corpus: `flint advise` on each
+  program, then one revision by `claude -p` (Sonnet) that must keep the output identical, measured
+  against the original with `measure --variant revised`. On the 57 programs, loop-bearing functions
+  that run natively went from 13/119 to 35/128, whole-program native from 5 to 12, and the geomean
+  speedup over the original under python3 from 1.14x to 1.37x (median unchanged at 1.00x), with all
+  57 outputs identical, for $4.06 of model calls.
+
 ## [0.2.1] - 2026-12-31
 
 ### Fixed
