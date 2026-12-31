@@ -191,7 +191,19 @@ inline bool from_py(PyObject* o, Str& out) {
   if (!c) { PyErr_Clear(); return false; }  // a lone surrogate, which UTF-8 cannot hold: the call stays in CPython
   if (PyUnicode_IS_ASCII(o)) { out = Str(c, (i64)n); return true; }  // a view: the caller keeps it alive for the call
   if (!g_uni) { if (!utf8_env()) return false; g_uni = true; }
-  out = mkstr(std::string(c, (size_t)n));  // a copy, never freed, so its cached code point index stays right
+  // A copy, never freed, so its cached code point index stays right. The last few str objects copied are
+  // remembered (holding a reference, so the address can't be reused for another str): a loop calling a
+  // native function with the same long text reuses the copy and its index instead of copying it each call.
+  struct Seen { PyObject* o; Str s; };
+  static Seen seen[8] = {};
+  static int next = 0;
+  for (auto& e : seen) if (e.o == o) { out = e.s; return true; }
+  out = mkstr(std::string(c, (size_t)n));
+  Seen& e = seen[next];
+  next = (next + 1) % 8;
+  Py_XDECREF(e.o);
+  Py_INCREF(o);
+  e = {o, out};
   return true;
 }
 inline bool from_py(PyObject* o, Bytes& out) {

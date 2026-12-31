@@ -2452,7 +2452,6 @@ class Compiler:
                     run = f"{call}; flush_out(); Py_RETURN_NONE;"
                 out.append(f"static PyObject* w_{name}(PyObject*, PyObject* args) {{")
                 out.append(f'  if (PyTuple_GET_SIZE(args) != {len(fn.params)}) return fallback("wrong number of arguments");')
-                out.append("  g_cpgen++;  // the strings of the last call may be gone")
                 out.append("  try {")
                 out.append("    " + " ".join(conv))
                 out.append(f"    {run}")

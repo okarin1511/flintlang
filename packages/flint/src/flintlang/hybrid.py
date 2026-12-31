@@ -107,13 +107,25 @@ def _immutable(x):
     return type(x) is tuple and all(_immutable(y) for y in x)
 
 
+_utf8_seen = []  # the last few non-ASCII strs checked, kept alive so their ids can't be reused
+
+
 def _utf8(s):
-    """Native strings are UTF-8, which cannot hold a lone surrogate."""
+    """Native strings are UTF-8, which cannot hold a lone surrogate. Checking encodes the whole str, so
+    the answer for the last few long strs is remembered: a loop that passes the same text to a native
+    function on every call would otherwise pay for the whole text each time."""
+    for x, ok in _utf8_seen:
+        if x is s:
+            return ok
     try:
         s.encode("utf-8")
-        return True
+        ok = True
     except UnicodeEncodeError:
-        return False
+        ok = False
+    if len(s) > 64:
+        _utf8_seen.insert(0, (s, ok))
+        del _utf8_seen[8:]
+    return ok
 
 
 def type_sig(v):

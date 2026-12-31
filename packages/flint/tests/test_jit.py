@@ -195,3 +195,31 @@ def test_compiler_bug_runs_in_python(tmp_path, monkeypatch):
     assert m.total(10) == 45
     how = {sig: v for (mod, name, sig), v in flintlang.jit_report().items() if name == "total"}
     assert how[("int",)] == "python: internal error: IndexError: list index out of range"
+
+
+def test_long_non_ascii_text_is_not_reconverted_every_call(tmp_path):
+    # A parser calling a native helper with the same long text on every call: converting the text, checking
+    # it for surrogates and indexing its code points must happen once, not once per call (that was
+    # quadratic: a 582 KB JSON file took over 15 minutes, against 0.06 s in Python).
+    import time
+
+    m = load(tmp_path, """
+        from flintlang import jit
+
+        @jit
+        def skip_ws(s: str, i: int) -> int:
+            while i < len(s) and s[i] in " \\n\\t":
+                i += 1
+            return i
+    """)
+    text = ("Zoë Łukasz Zürich " * 20000)[:300000]
+    i, calls = 0, 0
+    start = time.perf_counter()
+    while i < len(text):
+        i = m.skip_ws(text, i) + 1
+        calls += 1
+    took = time.perf_counter() - start
+    assert calls > 200000
+    how = {sig: v for (mod, name, sig), v in flintlang.jit_report().items() if name == "skip_ws"}
+    assert how[("str", "int")].startswith("native")
+    assert took < 20, took
