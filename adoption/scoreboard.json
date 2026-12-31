@@ -1,6 +1,6 @@
 {
  "python": "Python 3.13.18",
- "flint_commit": "547b95f",
+ "flint_commit": "01216ed",
  "date": "2026-12-31",
  "scale": 10,
  "programs": [
@@ -17,9 +17,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.5145,
-   "flint_s": 0.2425,
-   "flint_cold_s": 2.9623,
+   "python_s": 0.4493,
+   "flint_s": 0.2316,
+   "flint_cold_s": 1.1809,
    "runs": 1,
    "reports": [],
    "mode": "native",
@@ -28,8 +28,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0444,
-   "flint_s_x1": 0.0314,
+   "python_s_x1": 0.0389,
+   "flint_s_x1": 0.0272,
    "rerun_why_scaled": []
   },
   {
@@ -45,9 +45,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0295,
-   "flint_s": 0.0307,
-   "flint_cold_s": 0.0396,
+   "python_s": 0.0275,
+   "flint_s": 0.0279,
+   "flint_cold_s": 0.0389,
    "runs": 1,
    "reports": [
     {
@@ -86,8 +86,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.02,
-   "flint_s_x1": 0.0212,
+   "python_s_x1": 0.0196,
+   "flint_s_x1": 0.0201,
    "rerun_why_scaled": []
   },
   {
@@ -103,9 +103,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.1052,
-   "flint_s": 0.1045,
-   "flint_cold_s": 0.12,
+   "python_s": 0.1032,
+   "flint_s": 0.1023,
+   "flint_cold_s": 0.119,
    "runs": 1,
    "reports": [
     {
@@ -143,9 +143,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 1.2514,
-   "flint_s": 1.2565,
-   "flint_cold_s": 1.3467,
+   "python_s": 1.2426,
+   "flint_s": 1.2477,
+   "flint_cold_s": 1.2872,
    "runs": 1,
    "reports": [
     {
@@ -182,9 +182,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 19.0563,
-   "flint_s": 18.6195,
-   "flint_cold_s": 0.8643,
+   "python_s": 18.423,
+   "flint_s": 16.9439,
+   "flint_cold_s": 0.8301,
    "runs": 1,
    "reports": [
     {
@@ -235,8 +235,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.8471,
-   "flint_s_x1": 0.827,
+   "python_s_x1": 0.8035,
+   "flint_s_x1": 0.8047,
    "rerun_why_scaled": []
   },
   {
@@ -252,9 +252,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.2876,
-   "flint_s": 0.153,
-   "flint_cold_s": 1.0297,
+   "python_s": 0.2747,
+   "flint_s": 0.1469,
+   "flint_cold_s": 0.0436,
    "runs": 1,
    "reports": [
     {
@@ -298,8 +298,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0442,
-   "flint_s_x1": 0.0371,
+   "python_s_x1": 0.0421,
+   "flint_s_x1": 0.0341,
    "rerun_why_scaled": []
   },
   {
@@ -317,9 +317,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0254,
-   "flint_s": 0.0296,
-   "flint_cold_s": 0.7292,
+   "python_s": 0.023,
+   "flint_s": 0.0275,
+   "flint_cold_s": 0.7221,
    "runs": 2,
    "reports": [],
    "mode": "native",
@@ -340,9 +340,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 1.1012,
-   "flint_s": 1.1187,
-   "flint_cold_s": 6.2295,
+   "python_s": 1.0794,
+   "flint_s": 1.0817,
+   "flint_cold_s": 1.1588,
    "runs": 1,
    "reports": [
     {
@@ -401,7 +401,7 @@
         "int",
         "int"
        ],
-       "how": "python: a native call costs more than it saves (13.0 us native, 1.4 us in Python)"
+       "how": "python: a native call costs more than it saves (1.8 us native, 0.4 us in Python)"
       },
       {
        "function": "drop",
@@ -419,7 +419,7 @@
        "sig": [
         "list[list[int]]"
        ],
-       "how": "python: a native call costs more than it saves (11.5 us native, 1.2 us in Python)"
+       "how": "python: a native call costs more than it saves (1.7 us native, 0.4 us in Python)"
       },
       {
        "function": "lookahead_bot",
@@ -441,7 +441,7 @@
        "function": "new_board",
        "loop_line": null,
        "sig": [],
-       "how": "python: a native call costs more than it saves (11.6 us native, 1.4 us in Python)"
+       "how": "python: a native call costs more than it saves (1.6 us native, 0.5 us in Python)"
       },
       {
        "function": "play",
@@ -471,7 +471,7 @@
         "int",
         "int"
        ],
-       "how": "python: a native call costs more than it saves (17.2 us native, 3.3 us in Python)"
+       "how": "python: a native call costs more than it saves (5.6 us native, 0.9 us in Python)"
       }
      ]
     }
@@ -494,9 +494,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.029,
-   "flint_s": 0.0289,
-   "flint_cold_s": 0.8395,
+   "python_s": 0.0271,
+   "flint_s": 0.0328,
+   "flint_cold_s": 0.0417,
    "runs": 1,
    "reports": [
     {
@@ -509,7 +509,7 @@
        "sig": [
         "str"
        ],
-       "how": "python: a native call costs more than it saves (6.4 us native, 2.0 us in Python)"
+       "how": "python: a native call costs more than it saves (2.9 us native, 1.2 us in Python)"
       }
      ]
     }
@@ -526,8 +526,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0171,
-   "flint_s_x1": 0.0216,
+   "python_s_x1": 0.0179,
+   "flint_s_x1": 0.021,
    "rerun_why_scaled": []
   },
   {
@@ -543,9 +543,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.1141,
-   "flint_s": 0.119,
-   "flint_cold_s": 0.0457,
+   "python_s": 0.1122,
+   "flint_s": 0.1196,
+   "flint_cold_s": 0.0473,
    "runs": 1,
    "reports": [
     {
@@ -567,8 +567,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0272,
-   "flint_s_x1": 0.0292,
+   "python_s_x1": 0.0283,
+   "flint_s_x1": 0.0295,
    "rerun_why_scaled": []
   },
   {
@@ -584,9 +584,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.2994,
-   "flint_s": 0.3256,
-   "flint_cold_s": 0.0601,
+   "python_s": 0.2998,
+   "flint_s": 0.301,
+   "flint_cold_s": 0.0606,
    "runs": 1,
    "reports": [
     {
@@ -612,8 +612,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0446,
-   "flint_s_x1": 0.0456,
+   "python_s_x1": 0.0445,
+   "flint_s_x1": 0.0453,
    "rerun_why_scaled": []
   },
   {
@@ -629,9 +629,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0136,
-   "flint_s": 0.0153,
-   "flint_cold_s": 0.0382,
+   "python_s": 0.0143,
+   "flint_s": 0.0161,
+   "flint_cold_s": 0.0345,
    "runs": 1,
    "reports": [
     {
@@ -697,9 +697,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0243,
-   "flint_s": 0.0263,
-   "flint_cold_s": 0.0381,
+   "python_s": 0.0261,
+   "flint_s": 0.026,
+   "flint_cold_s": 0.0397,
    "runs": 1,
    "reports": [
     {
@@ -742,9 +742,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0777,
-   "flint_s": 0.0774,
-   "flint_cold_s": 1.1287,
+   "python_s": 0.0709,
+   "flint_s": 0.081,
+   "flint_cold_s": 0.2138,
    "runs": 1,
    "reports": [
     {
@@ -757,7 +757,7 @@
        "sig": [
         "int"
        ],
-       "how": "native"
+       "how": "python: a native call costs more than it saves (2.3 us native, 1.1 us in Python)"
       },
       {
        "function": "main",
@@ -788,8 +788,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0273,
-   "flint_s_x1": 0.0289,
+   "python_s_x1": 0.0265,
+   "flint_s_x1": 0.0265,
    "rerun_why_scaled": []
   },
   {
@@ -805,9 +805,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.3052,
-   "flint_s": 0.3044,
-   "flint_cold_s": 0.3148,
+   "python_s": 0.2989,
+   "flint_s": 0.3118,
+   "flint_cold_s": 0.3318,
    "runs": 1,
    "reports": [
     {
@@ -845,9 +845,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.2617,
-   "flint_s": 0.246,
-   "flint_cold_s": 0.1344,
+   "python_s": 0.2519,
+   "flint_s": 0.2485,
+   "flint_cold_s": 0.0631,
    "runs": 1,
    "reports": [
     {
@@ -887,8 +887,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0419,
-   "flint_s_x1": 0.0439,
+   "python_s_x1": 0.0446,
+   "flint_s_x1": 0.0445,
    "rerun_why_scaled": []
   },
   {
@@ -914,9 +914,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.126,
-   "flint_s": 0.1386,
-   "flint_cold_s": 1.2393,
+   "python_s": 0.1247,
+   "flint_s": 0.1264,
+   "flint_cold_s": 0.1601,
    "runs": 6,
    "reports": [
     {
@@ -995,8 +995,8 @@
    "deterministic": true,
    "identical": true,
    "python_s": 0.0441,
-   "flint_s": 0.0449,
-   "flint_cold_s": 0.0347,
+   "flint_s": 0.0439,
+   "flint_cold_s": 0.0336,
    "runs": 1,
    "reports": [
     {
@@ -1045,8 +1045,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0177,
-   "flint_s_x1": 0.0186,
+   "python_s_x1": 0.0172,
+   "flint_s_x1": 0.0201,
    "rerun_why_scaled": []
   },
   {
@@ -1062,9 +1062,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0137,
-   "flint_s": 0.0189,
-   "flint_cold_s": 1.0535,
+   "python_s": 0.0138,
+   "flint_s": 0.0154,
+   "flint_cold_s": 0.0335,
    "runs": 1,
    "reports": [
     {
@@ -1122,9 +1122,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0226,
-   "flint_s": 0.0247,
-   "flint_cold_s": 0.0359,
+   "python_s": 0.0215,
+   "flint_s": 0.0223,
+   "flint_cold_s": 0.0343,
    "runs": 1,
    "reports": [
     {
@@ -1150,8 +1150,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0222,
-   "flint_s_x1": 0.0236,
+   "python_s_x1": 0.0208,
+   "flint_s_x1": 0.0218,
    "rerun_why_scaled": []
   },
   {
@@ -1167,9 +1167,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0433,
-   "flint_s": 0.0459,
-   "flint_cold_s": 0.8437,
+   "python_s": 0.0423,
+   "flint_s": 0.0446,
+   "flint_cold_s": 0.0533,
    "runs": 1,
    "reports": [
     {
@@ -1182,7 +1182,7 @@
        "sig": [
         "float"
        ],
-       "how": "python: a native call costs more than it saves (8.1 us native, 2.2 us in Python)"
+       "how": "python: a native call costs more than it saves (0.9 us native, 0.2 us in Python)"
       },
       {
        "function": "main",
@@ -1199,8 +1199,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0343,
-   "flint_s_x1": 0.0363,
+   "python_s_x1": 0.0323,
+   "flint_s_x1": 0.034,
    "rerun_why_scaled": []
   },
   {
@@ -1216,9 +1216,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 3.6991,
-   "flint_s": 3.7802,
-   "flint_cold_s": 0.4141,
+   "python_s": 3.7293,
+   "flint_s": 3.7677,
+   "flint_cold_s": 0.3945,
    "runs": 1,
    "reports": [
     {
@@ -1304,8 +1304,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.3907,
-   "flint_s_x1": 0.3895,
+   "python_s_x1": 0.3759,
+   "flint_s_x1": 0.3907,
    "rerun_why_scaled": []
   },
   {
@@ -1321,9 +1321,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 1.0402,
-   "flint_s": 1.0416,
-   "flint_cold_s": 0.1406,
+   "python_s": 1.1037,
+   "flint_s": 1.0529,
+   "flint_cold_s": 0.1514,
    "runs": 1,
    "reports": [
     {
@@ -1374,8 +1374,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.1021,
-   "flint_s_x1": 0.1008,
+   "python_s_x1": 0.092,
+   "flint_s_x1": 0.1076,
    "rerun_why_scaled": []
   },
   {
@@ -1391,9 +1391,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0449,
-   "flint_s": 0.0203,
-   "flint_cold_s": 0.9538,
+   "python_s": 0.045,
+   "flint_s": 0.0188,
+   "flint_cold_s": 0.8843,
    "runs": 1,
    "reports": [],
    "mode": "native",
@@ -1414,9 +1414,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.3856,
-   "flint_s": 0.3852,
-   "flint_cold_s": 0.0757,
+   "python_s": 0.3864,
+   "flint_s": 0.3895,
+   "flint_cold_s": 0.0863,
    "runs": 1,
    "reports": [
     {
@@ -1472,8 +1472,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0502,
-   "flint_s_x1": 0.0513,
+   "python_s_x1": 0.0515,
+   "flint_s_x1": 0.0536,
    "rerun_why_scaled": []
   },
   {
@@ -1489,9 +1489,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0308,
-   "flint_s": 0.0323,
-   "flint_cold_s": 0.0518,
+   "python_s": 0.031,
+   "flint_s": 0.0319,
+   "flint_cold_s": 0.0524,
    "runs": 1,
    "reports": [
     {
@@ -1544,9 +1544,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 1.0336,
-   "flint_s": 1.0946,
-   "flint_cold_s": 1.0778,
+   "python_s": 1.0559,
+   "flint_s": 1.0449,
+   "flint_cold_s": 0.1083,
    "runs": 1,
    "reports": [
     {
@@ -1600,8 +1600,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0921,
-   "flint_s_x1": 0.0982,
+   "python_s_x1": 0.0871,
+   "flint_s_x1": 0.1015,
    "rerun_why_scaled": []
   },
   {
@@ -1617,9 +1617,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 18.5403,
-   "flint_s": 1.2758,
-   "flint_cold_s": 3.2484,
+   "python_s": 18.5482,
+   "flint_s": 1.2716,
+   "flint_cold_s": 1.2905,
    "runs": 1,
    "reports": [
     {
@@ -1670,9 +1670,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.4484,
-   "flint_s": 0.4728,
-   "flint_cold_s": 0.0799,
+   "python_s": 0.4646,
+   "flint_s": 0.4571,
+   "flint_cold_s": 0.0768,
    "runs": 1,
    "reports": [
     {
@@ -1698,8 +1698,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0638,
-   "flint_s_x1": 0.0644,
+   "python_s_x1": 0.0635,
+   "flint_s_x1": 0.0629,
    "rerun_why_scaled": []
   },
   {
@@ -1715,9 +1715,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.1134,
-   "flint_s": 0.0618,
-   "flint_cold_s": 1.9351,
+   "python_s": 0.1114,
+   "flint_s": 0.0575,
+   "flint_cold_s": 0.0694,
    "runs": 1,
    "reports": [
     {
@@ -1773,9 +1773,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0248,
-   "flint_s": 0.0235,
-   "flint_cold_s": 0.0403,
+   "python_s": 0.02,
+   "flint_s": 0.0218,
+   "flint_cold_s": 0.0372,
    "runs": 1,
    "reports": [
     {
@@ -1808,9 +1808,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.3844,
-   "flint_s": 0.4033,
-   "flint_cold_s": 0.0812,
+   "python_s": 0.4047,
+   "flint_s": 0.3686,
+   "flint_cold_s": 0.0773,
    "runs": 1,
    "reports": [
     {
@@ -1849,8 +1849,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0553,
-   "flint_s_x1": 0.0588,
+   "python_s_x1": 0.0533,
+   "flint_s_x1": 0.0566,
    "rerun_why_scaled": []
   },
   {
@@ -1866,9 +1866,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.4676,
-   "flint_s": 0.5031,
-   "flint_cold_s": 1.3866,
+   "python_s": 0.4611,
+   "flint_s": 0.4652,
+   "flint_cold_s": 0.4797,
    "runs": 1,
    "reports": [
     {
@@ -1919,9 +1919,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0173,
-   "flint_s": 0.02,
-   "flint_cold_s": 0.0383,
+   "python_s": 0.0148,
+   "flint_s": 0.0166,
+   "flint_cold_s": 0.0334,
    "runs": 1,
    "reports": [
     {
@@ -1957,9 +1957,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.7591,
-   "flint_s": 0.1839,
-   "flint_cold_s": 0.9317,
+   "python_s": 0.7216,
+   "flint_s": 0.1824,
+   "flint_cold_s": 0.8083,
    "runs": 1,
    "reports": [],
    "mode": "native",
@@ -1968,8 +1968,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0814,
-   "flint_s_x1": 0.0287,
+   "python_s_x1": 0.0765,
+   "flint_s_x1": 0.0284,
    "rerun_why_scaled": []
   },
   {
@@ -1985,9 +1985,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.03,
+   "python_s": 0.0176,
    "flint_s": 0.0181,
-   "flint_cold_s": 0.0386,
+   "flint_cold_s": 0.036,
    "runs": 1,
    "reports": [
     {
@@ -2030,9 +2030,9 @@
    ],
    "deterministic": false,
    "identical": true,
-   "python_s": 0.768,
-   "flint_s": 0.7437,
-   "flint_cold_s": 0.7687,
+   "python_s": 0.7598,
+   "flint_s": 0.7263,
+   "flint_cold_s": 0.7661,
    "runs": 1,
    "reports": [
     {
@@ -2085,9 +2085,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 1.652,
-   "flint_s": 1.6023,
-   "flint_cold_s": 2.9262,
+   "python_s": 1.6263,
+   "flint_s": 1.5928,
+   "flint_cold_s": 1.6051,
    "runs": 1,
    "reports": [
     {
@@ -2113,7 +2113,7 @@
        "sig": [
         "str"
        ],
-       "how": "native"
+       "how": "python: line 16: a list[list[float]] passed to Python code is a copy there, so a change on either side would be lost; this runs in CPython"
       },
       {
        "function": "main",
@@ -2144,9 +2144,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.4749,
-   "flint_s": 0.4777,
-   "flint_cold_s": 0.0786,
+   "python_s": 0.4632,
+   "flint_s": 0.4618,
+   "flint_cold_s": 0.079,
    "runs": 1,
    "reports": [
     {
@@ -2177,8 +2177,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0632,
-   "flint_s_x1": 0.065,
+   "python_s_x1": 0.0628,
+   "flint_s_x1": 0.0645,
    "rerun_why_scaled": []
   },
   {
@@ -2194,9 +2194,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.022,
-   "flint_s": 0.0248,
-   "flint_cold_s": 0.0631,
+   "python_s": 0.0205,
+   "flint_s": 0.0227,
+   "flint_cold_s": 0.0496,
    "runs": 1,
    "reports": [
     {
@@ -2256,9 +2256,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.7072,
-   "flint_s": 0.6756,
-   "flint_cold_s": 0.1063,
+   "python_s": 0.6874,
+   "flint_s": 0.6906,
+   "flint_cold_s": 0.1044,
    "runs": 1,
    "reports": [
     {
@@ -2296,8 +2296,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0834,
-   "flint_s_x1": 0.0861,
+   "python_s_x1": 0.0821,
+   "flint_s_x1": 0.0816,
    "rerun_why_scaled": []
   },
   {
@@ -2313,9 +2313,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.1711,
-   "flint_s": 0.1707,
-   "flint_cold_s": 0.189,
+   "python_s": 0.1717,
+   "flint_s": 0.1714,
+   "flint_cold_s": 0.19,
    "runs": 1,
    "reports": [
     {
@@ -2362,9 +2362,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.3359,
-   "flint_s": 0.343,
-   "flint_cold_s": 0.0622,
+   "python_s": 0.3227,
+   "flint_s": 0.3283,
+   "flint_cold_s": 0.0632,
    "runs": 1,
    "reports": [
     {
@@ -2395,8 +2395,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0478,
-   "flint_s_x1": 0.0479,
+   "python_s_x1": 0.0477,
+   "flint_s_x1": 0.0508,
    "rerun_why_scaled": []
   },
   {
@@ -2412,9 +2412,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0263,
-   "flint_s": 0.0275,
-   "flint_cold_s": 1.2508,
+   "python_s": 0.0302,
+   "flint_s": 0.0307,
+   "flint_cold_s": 0.0404,
    "runs": 1,
    "reports": [
     {
@@ -2464,8 +2464,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0169,
-   "flint_s_x1": 0.0214,
+   "python_s_x1": 0.0195,
+   "flint_s_x1": 0.0222,
    "rerun_why_scaled": []
   },
   {
@@ -2481,9 +2481,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.2924,
-   "flint_s": 0.2906,
-   "flint_cold_s": 0.0595,
+   "python_s": 0.293,
+   "flint_s": 0.3007,
+   "flint_cold_s": 0.0588,
    "runs": 1,
    "reports": [
     {
@@ -2519,8 +2519,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0431,
-   "flint_s_x1": 0.0451,
+   "python_s_x1": 0.0443,
+   "flint_s_x1": 0.0458,
    "rerun_why_scaled": []
   },
   {
@@ -2538,9 +2538,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.6969,
-   "flint_s": 0.7317,
-   "flint_cold_s": 0.1298,
+   "python_s": 0.6775,
+   "flint_s": 0.6959,
+   "flint_cold_s": 0.133,
    "runs": 2,
    "reports": [
     {
@@ -2632,8 +2632,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0987,
-   "flint_s_x1": 0.1021,
+   "python_s_x1": 0.1021,
+   "flint_s_x1": 0.1039,
    "rerun_why_scaled": []
   },
   {
@@ -2649,9 +2649,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.2195,
-   "flint_s": 0.2304,
-   "flint_cold_s": 0.0565,
+   "python_s": 0.2167,
+   "flint_s": 0.2113,
+   "flint_cold_s": 0.0551,
    "runs": 1,
    "reports": [
     {
@@ -2692,7 +2692,7 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0385,
+   "python_s_x1": 0.0372,
    "flint_s_x1": 0.0387,
    "rerun_why_scaled": []
   },
@@ -2709,9 +2709,9 @@
    ],
    "deterministic": false,
    "identical": true,
-   "python_s": 12.5547,
-   "flint_s": 10.2147,
-   "flint_cold_s": 1.5737,
+   "python_s": 12.8037,
+   "flint_s": 10.4007,
+   "flint_cold_s": 0.7548,
    "runs": 1,
    "reports": [
     {
@@ -2783,8 +2783,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.9249,
-   "flint_s_x1": 0.746,
+   "python_s_x1": 0.9119,
+   "flint_s_x1": 0.7431,
    "rerun_why_scaled": []
   },
   {
@@ -2800,9 +2800,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 12.3132,
-   "flint_s": 2.5283,
-   "flint_cold_s": 3.75,
+   "python_s": 12.3487,
+   "flint_s": 2.5673,
+   "flint_cold_s": 3.4747,
    "runs": 1,
    "reports": [],
    "mode": "native",
@@ -2823,9 +2823,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.012,
-   "flint_s": 0.0172,
-   "flint_cold_s": 1.6105,
+   "python_s": 0.0128,
+   "flint_s": 0.0151,
+   "flint_cold_s": 0.7222,
    "runs": 1,
    "reports": [
     {
@@ -2873,9 +2873,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.3455,
-   "flint_s": 0.3417,
-   "flint_cold_s": 0.0641,
+   "python_s": 0.3398,
+   "flint_s": 0.3424,
+   "flint_cold_s": 0.0648,
    "runs": 1,
    "reports": [
     {
@@ -2930,8 +2930,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0421,
-   "flint_s_x1": 0.0425,
+   "python_s_x1": 0.0418,
+   "flint_s_x1": 0.0434,
    "rerun_why_scaled": []
   },
   {
@@ -2947,9 +2947,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.3194,
-   "flint_s": 0.3201,
-   "flint_cold_s": 0.3418,
+   "python_s": 0.3164,
+   "flint_s": 0.3181,
+   "flint_cold_s": 0.3423,
    "runs": 1,
    "reports": [
     {
@@ -3011,9 +3011,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0582,
-   "flint_s": 0.0586,
-   "flint_cold_s": 0.0401,
+   "python_s": 0.0562,
+   "flint_s": 0.0571,
+   "flint_cold_s": 0.0405,
    "runs": 1,
    "reports": [
     {
@@ -3056,8 +3056,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0214,
-   "flint_s_x1": 0.0231,
+   "python_s_x1": 0.0213,
+   "flint_s_x1": 0.0233,
    "rerun_why_scaled": []
   },
   {
@@ -3087,9 +3087,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.1571,
-   "flint_s": 0.1604,
-   "flint_cold_s": 0.2237,
+   "python_s": 0.1698,
+   "flint_s": 0.1713,
+   "flint_cold_s": 0.2342,
    "runs": 8,
    "reports": [
     {
@@ -3189,9 +3189,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 6.2462,
-   "flint_s": 6.3611,
-   "flint_cold_s": 6.2846,
+   "python_s": 6.2471,
+   "flint_s": 6.2131,
+   "flint_cold_s": 6.2246,
    "runs": 1,
    "reports": [
     {
@@ -3293,9 +3293,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0922,
-   "flint_s": 0.0948,
-   "flint_cold_s": 0.0571,
+   "python_s": 0.1044,
+   "flint_s": 0.098,
+   "flint_cold_s": 0.0563,
    "runs": 1,
    "reports": [
     {
@@ -3326,8 +3326,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0297,
-   "flint_s_x1": 0.0291,
+   "python_s_x1": 0.0319,
+   "flint_s_x1": 0.0323,
    "rerun_why_scaled": []
   },
   {
@@ -3345,9 +3345,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.3847,
-   "flint_s": 0.396,
-   "flint_cold_s": 0.1011,
+   "python_s": 0.399,
+   "flint_s": 0.3991,
+   "flint_cold_s": 0.0997,
    "runs": 2,
    "reports": [
     {
@@ -3417,8 +3417,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0734,
-   "flint_s_x1": 0.0767,
+   "python_s_x1": 0.0755,
+   "flint_s_x1": 0.0785,
    "rerun_why_scaled": []
   }
  ]

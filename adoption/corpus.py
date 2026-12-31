@@ -476,6 +476,7 @@ CATEGORIES = [
     ("internal compiler error", r"internal error|backend rejected|list index out of range|object has no attribute"),
     ("non-ASCII strings", r"non-ASCII"),
     ("ints past 64 bits", r"64 bits"),
+    ("a list, set or dict handed to Python code (it would get a copy)", r"passed to Python code is a copy"),
     ("open() keyword arguments (encoding=, newline=, errors=)", r"open\((encoding|newline|errors)="),
     ("`__file__` / `__doc__` module globals", r"name __(file|doc)__ is not defined"),
     ("import inside a block (e.g. under `if __name__`)", r"name (os|re|json|time|random|argparse|pathlib) is not defined"),
