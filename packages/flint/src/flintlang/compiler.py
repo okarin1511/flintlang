@@ -2168,6 +2168,18 @@ class Compiler:
         t = find(tv).t
         return t is not None and (t.k.startswith("obj:") or t.k == "exc" or any(self.has_obj(a) for a in t.a))
 
+    def to_python(self, node, tv=None):
+        """Check that a native value can be handed to Python code (a call or a store into a Python
+        object). Python gets a copy of a native list, set, deque or dict, so a mutation on either side
+        would not show on the other (random.shuffle(xs) would shuffle the copy): such code runs in CPython."""
+        def mutable(tv):
+            t = find(tv).t
+            return t is not None and (t.k in ("list", "set", "deque", "dict") or any(mutable(a) for a in t.a))
+        tv = self.t(node) if tv is None else tv
+        if mutable(tv):
+            raise FlintError(node, f"a {show(tv)} passed to Python code is a copy there, so a change on "
+                                   "either side would be lost; this runs in CPython")
+
     def hashable(self, tv):
         """Objects as dict keys or set items: a dataclass is unhashable and a plain object hashes by its
         address, which sets iterate in; neither is native yet, so that code runs in CPython."""
@@ -2766,8 +2778,10 @@ class Compiler:
         elif isinstance(t, ast.Attribute) and id(t) in self.attrk:
             out.append(f"{ind}({self.g(t.value)})->a_{t.attr} = {code};")  # C++17: the value is computed first
         elif isinstance(t, ast.Attribute):
+            self.to_python(t, tv)
             out.append(f'{ind}py_setattr({self.g(t.value)}, "{t.attr}", {code});')
         elif isinstance(t, ast.Subscript) and kind(self.t(t.value)) == "py":
+            self.to_python(t, tv)
             out.append(f"{ind}py_setitem({self.g(t.value)}, {self.g_pykey(t.slice)}, {code});")
         elif isinstance(t, ast.Subscript) and isinstance(t.slice, ast.Slice):
             sl = t.slice
@@ -3684,11 +3698,13 @@ class Compiler:
             decls = [f"auto _f = {fc};"]
             pa = []
             for a in args:
+                self.to_python(a)
                 v = self.fresh("_a")
                 decls.append(f"auto {v} = to_py({self.g(a)});")
                 pa.append(v)
             pk = []
             for k, node in kw.items():
+                self.to_python(node)
                 v = self.fresh("_a")
                 decls.append(f"auto {v} = to_py({self.g(node)});")
                 pk.append(f'{{"{k}", {v}}}')
