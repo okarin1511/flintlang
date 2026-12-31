@@ -813,7 +813,7 @@ def advise_task(name, py, src, cache, timeout):
 
 
 def actionable(report):
-    return bool(report and (report["items"] or report["whole"].get("recipe")))
+    return bool(report and (report["items"] or report["whole"].get("fix")))
 
 
 _spent = [0.0]
@@ -833,8 +833,8 @@ def revise_one(name, a, py, src, cache):
     best = advise_task(name, py, src, cache, a.timeout)
     report = best[0] if best else None
     text = flint_advise.text_report(report) if report else ""
-    out = {"task": name, "model": a.model, "advice": [x["reasons"][0]["key"] for x in (report or {}).get("items", [])],
-           "whole": (report or {}).get("whole", {}).get("key"), "cost": 0.0}
+    out = {"task": name, "model": a.model, "advice": [x["reasons"][0]["code"] for x in (report or {}).get("items", [])],
+           "whole": (report or {}).get("whole", {}).get("code"), "cost": 0.0}
     if not actionable(report):
         out["skipped"] = "no hot code to rewrite" if report else "flint advise produced no report"
         shutil.copyfile(os.path.join(dest, rel), os.path.join(dest, REVISED))
