@@ -11,7 +11,8 @@ Native code must pay for itself: a function that keeps running in Python soon ha
 aside, and a native function whose calls are quick (the wrapper and the arguments' conversion can cost
 more than the call) is timed against its Python version for a few calls, and the faster one is kept.
 
-  flint run app.py [args]      FLINT_REPORT=1 prints what ran natively, and why not
+  flint run app.py [args]      FLINT_REPORT=1 prints what ran natively, and why not (as JSON lines with
+                               codes when stderr is not a terminal: see reasons.py)
                                FLINT_REPORT_JSON=path appends the same, as one JSON line per run
 
 Library code uses the same machinery through `@flintlang.jit`.
@@ -37,6 +38,9 @@ CHEAP = 50e-6     # a native call quicker than this (in seconds) may cost more i
 PAYOFF = 20       # native code assumed at most this many times faster, when weighing it against hybrid's setup
 REPORT_JSON = os.environ.get("FLINT_REPORT_JSON")
 EXPLAIN = REPORT or bool(REPORT_JSON)  # record why each call ran in Python (flint advise sets it too)
+TIMED = EXPLAIN   # time each function's calls in Python, so the report can leave out the cold ones
+COLD_SHARE = 0.03   # code under this share of the run's time, or COLD_SECONDS, is not worth a rewrite
+COLD_SECONDS = 0.002
 
 
 def compiler():
@@ -264,10 +268,15 @@ def mutates_params(fn, tainted=None, fns=None, seen=None, inplace=frozenset()):
 _warned = set()
 
 
-def warn_once(msg):
+def warn_once(msg, why=None, at=None, fn=None):
+    """Writes msg to stderr once; as a JSON line with why's code instead when the reader is a program."""
     if msg not in _warned:
         _warned.add(msg)
-        sys.stderr.write(msg + "\n")
+        from flintlang import reasons
+        if why is not None and reasons.machine():
+            reasons.emit("warn", why, at=at, fn=fn)
+        else:
+            sys.stderr.write(msg + "\n")
 
 
 _headers = None
@@ -333,11 +342,11 @@ class Decisions:
             return None
         return e["result"]
 
-    def put(self, name, sig, g, names, result):
+    def put(self, name, sig, g, names, result, at=None):
         if self.file is None:
             return
         self.data[f"{name}{sig}"] = {"globals": names, "consts": [inlinable(g[n]) if n in g else None for n in names],
-                                     "result": result}
+                                     "result": result, "at": at}
         try:
             import json
             os.makedirs(launch.CACHE, exist_ok=True)
@@ -386,6 +395,9 @@ class Hybrid:
         self.globals = None
         self.stdin_data = None
         self.report = {}
+        self.cwd = os.getcwd()   # what reported paths are relative to, even if the program changes directory
+        self.where = {}          # (name, sig) -> [line, column] of what kept that call in Python, when known
+        self.py_time = {}        # function name -> seconds its calls spent in Python (TIMED only)
         self.decisions = Decisions(path)
         self.deps = {}
         self.outlining = False   # flint run: functions that stay in Python get their loops outlined
@@ -424,12 +436,13 @@ class Hybrid:
         if known is not None:
             how, _, what = known.partition(":")
             if how == "python":
-                return self.no(name, sig, what)
+                return self.no(name, sig, what, self.decisions.data[f"{name}{sig}"].get("at"))
             if os.path.exists(what):
                 return self.load(name, sig, what, self.decisions.data[f"{name}{sig}"]["globals"])
         if not has_python_headers():
             warn_once(f"flint: {sys.executable} has no Python.h, so nothing compiles natively and everything runs "
-                      "in plain Python. Use a Python with development headers (python.org, Homebrew or uv).")
+                      "in plain Python. Use a Python with development headers (python.org, Homebrew or uv).",
+                      f"{sys.executable} has no development headers (Python.h)")
             return self.no(name, sig, "this Python has no development headers (Python.h)")
         names = []
         impl = self.analyse_and_build(name, sig, names)
@@ -438,7 +451,8 @@ class Hybrid:
             return self.load(name, sig, impl, names)
         if impl is not None:  # a failure that may not happen again (no compiler, a full disk): not remembered
             return None
-        self.decisions.put(name, sig, self.globals, names, "python:" + self.report[(name, sig)][len("python: "):])
+        self.decisions.put(name, sig, self.globals, names, "python:" + self.report[(name, sig)][len("python: "):],
+                           self.where.get((name, sig)))
         return None
 
     def load(self, name, sig, so, names):
@@ -492,12 +506,15 @@ class Hybrid:
         import sysconfig
         so = os.path.join(launch.CACHE, modname + (sysconfig.get_config_var("EXT_SUFFIX") or ".so"))
         failed = os.path.join(launch.CACHE, modname + ".unsupported")
-        def where(line, msg):  # the cached line is relative to the def, which may sit elsewhere in this file
-            return f"line {int(line) + self.defs[name].lineno}: {msg}" if line != "" else msg
+        def fail(line, col, msg):  # the cached line is relative to the def, which may sit elsewhere in this file
+            if line == "":
+                return self.no(name, sig, msg)
+            line = int(line) + self.defs[name].lineno
+            return self.no(name, sig, f"line {line}: {msg}", [line, int(col) if col else None])
         if os.path.exists(failed):  # same code, same Flint: it failed last time, so skip straight to Python
             with open(failed) as f:
-                line, _, msg = f.read().partition("\t")
-            return self.no(name, sig, where(line, msg))
+                line, col, msg = (f.read().split("\t", 2) + ["", ""])[:3]
+            return fail(line, col, msg)
         try:
             if not os.path.exists(so):
                 so = flintc.build_ext(flintc.ext_cpp(mod, modname, [name], known), modname)
@@ -505,8 +522,8 @@ class Hybrid:
             line = str(e.line - target.lineno) if e.line else ""
             os.makedirs(launch.CACHE, exist_ok=True)
             with open(failed, "w") as f:
-                f.write(f"{line}\t{e.msg}")
-            return self.no(name, sig, where(line, e.msg))
+                f.write(f"{line}\t{e.col if e.line else ''}\t{e.msg}")
+            return fail(line, e.col if e.line else "", e.msg)
         except Exception as e:  # noqa: BLE001 - a compiler or backend bug must not break the program
             why = self.internal(name, sig, e)
             import subprocess  # here, not at the top: a cached run never needs it
@@ -516,14 +533,16 @@ class Hybrid:
             try:
                 os.makedirs(flintc.CACHE, exist_ok=True)
                 with open(failed, "w") as f:
-                    f.write(f"\t{why}")
+                    f.write(f"\t\t{why}")
             except OSError:
                 pass
             return self.no(name, sig, why)
         return so
 
-    def no(self, name, sig, why):
+    def no(self, name, sig, why, at=None):
         self.report[(name, sig)] = "python: " + why
+        if at:
+            self.where[(name, sig)] = at
         return None
 
     def internal(self, name, sig, e):
@@ -531,9 +550,23 @@ class Hybrid:
         why = f"internal error: {type(e).__name__}: {(str(e).splitlines() or [''])[0]}"
         # Unlike an unsupported construct, this is Flint's fault: say so even without FLINT_REPORT.
         warn_once(f"flint: internal error compiling {name}(); it runs in Python (please report it: "
-                  f"https://github.com/okarin1511/flintlang/issues)\n  {why[len('internal error: '):]}")
+                  f"https://github.com/okarin1511/flintlang/issues)\n  {why[len('internal error: '):]}",
+                  why, self.at(name), name)
         self.no(name, sig, why)
         return why
+
+    def location(self, name, sig=None):
+        """(line, column) of what kept `name` (with `sig`) in Python: the construct, else the def (or the loop)."""
+        at = self.where.get((name, sig))
+        if at:
+            return at
+        d = self.defs.get(name)
+        return [d.lineno, d.col_offset + 1] if d is not None and getattr(d, "lineno", None) else None
+
+    def at(self, name, sig=None):
+        """location() as `file:line:col`."""
+        from flintlang import reasons
+        return reasons.at(self.path, *(self.location(name, sig) or []), start=self.cwd)
 
     def python_impl(self, name, fn):
         """The function to run in CPython: `fn`, or with its loops outlined (see outline.py)."""
@@ -576,15 +609,26 @@ class Hybrid:
         hybrid = self
         orig = fn
         python_calls = [0]
+        depth = [0]
 
         def py():
             return hybrid.python_impl(name, orig) if hybrid.outlining else orig
 
+        def timed(args, kw):
+            """The Python version, timed for the report (a recursive call counts in its outermost one)."""
+            if depth[0]:
+                return py()(*args, **kw)
+            depth[0] = 1
+            t = perf_counter()
+            try:
+                return py()(*args, **kw)
+            finally:
+                depth[0] = 0
+                hybrid.py_time[name] = hybrid.py_time.get(name, 0.0) + perf_counter() - t
+
         def call(*args, **kw):
-            if name in hybrid.retired:
-                return py()(*args, **kw)
-            if kw:
-                return py()(*args, **kw)
+            if name in hybrid.retired or kw:
+                return timed(args, kw) if TIMED else py()(*args, **kw)
             t0 = perf_counter() if trials else 0.0
             sig = tuple(map(type_sig, args))
             if None in sig:
@@ -638,7 +682,7 @@ class Hybrid:
             python_calls[0] += 1
             if python_calls[0] >= enough and hybrid.adaptive and not any(cache.values()):
                 hybrid.retire(name, call)
-            return py()(*args)
+            return timed(args, {}) if TIMED else py()(*args)
 
         def native(impl, sig, args):
             t = perf_counter()
@@ -652,7 +696,7 @@ class Hybrid:
                 hybrid.native_time += perf_counter() - t
             hybrid.replay_stdin()
             hybrid.report[(name, sig)] = f"native, but a call fell back to python ({why})"
-            return py()(*args)
+            return timed(args, {}) if TIMED else py()(*args)
 
         call.__name__ = name
         call.__wrapped__ = fn
@@ -668,7 +712,7 @@ class Hybrid:
         on, and where nothing can tell, callers reach the Python function directly. A loop outlined from
         a function that runs in Python goes back inside it once all of that function's loops are retired."""
         self.retired.add(name)
-        if name not in self.escapes and self.globals.get(name) is wrapper:
+        if name not in self.escapes and self.globals.get(name) is wrapper and not TIMED:  # timed: through the wrapper
             # Only ever called by name (never stored, passed or compared), so rebinding it is invisible.
             self.globals[name] = self.python_impl(name, wrapper.__wrapped__) if self.outlining else wrapper.__wrapped__
         parent = self.loops.get(name, (None,))[0]
@@ -706,8 +750,12 @@ def main(argv, done=None):
     """Runs the program at argv[0] in hybrid mode; `done(h)`, if given, gets the Hybrid object when it ends."""
     path = os.path.abspath(argv[0])  # CPython runs a script under its absolute path (tracebacks, __file__)
     if REPORT and os.environ.get("FLINT_RERUN_WHY"):
-        sys.stderr.write(f"flint: the native build stopped before any output ({os.environ['FLINT_RERUN_WHY']}); "
-                         "running it in Python instead\n")
+        from flintlang import reasons
+        if reasons.machine():
+            reasons.emit("rerun", os.environ["FLINT_RERUN_WHY"], at=reasons.at(path, start=os.getcwd()))
+        else:
+            sys.stderr.write(f"flint: the native build stopped before any output ({os.environ['FLINT_RERUN_WHY']}); "
+                             "running it in Python instead\n")
     with open(path, "rb") as f:  # bytes: decoded as Python decodes source, whatever the locale's encoding
         src = f.read()
     try:
@@ -762,7 +810,7 @@ def main(argv, done=None):
         remember_plain(h, path, argv[1:])
         if REPORT_JSON:
             write_json_report(h, path)
-        if REPORT:
+        if REPORT and not machine_report(h, path):
             for (name, sig), how in sorted(h.report.items()):
                 if name in h.loops:
                     fn, line = h.loops[name]
@@ -796,21 +844,74 @@ def remember_plain(h, path, args):
         launch.remember(marker, took)
 
 
+def unit(h, name):
+    """What the report calls a function: its name, `f:L12` for the loop at line 12 of f, `<module>:L5` at module level."""
+    if name in h.loops:
+        fn, line = h.loops[name]
+        return f"{fn}:L{line}"
+    return name
+
+
+def machine_report(h, path):
+    """FLINT_REPORT as JSON lines, when stderr is not a terminal (or FLINT_FORMAT=json): one line per reason that
+    kept code in CPython, hottest first, leaving out code whose Python calls took under COLD_SHARE of the run (or
+    COLD_SECONDS), then a summary line with what ran natively. False if the text report is wanted instead."""
+    from flintlang import reasons
+    if not reasons.machine():
+        return False
+    wall = perf_counter() - launch.T0
+    native, rows, seen, cold = [], [], set(), 0
+    for (name, sig), how in sorted(h.report.items()):
+        u = unit(h, name)
+        if how == "native":
+            if u not in native:
+                native.append(u)
+            continue
+        key = (u, reasons.code(how), reasons.bare(how))
+        if key in seen:
+            continue
+        seen.add(key)
+        s = h.py_time.get(name, 0.0)
+        if not how.startswith("native, but") and (s < COLD_SECONDS or s < COLD_SHARE * wall):
+            cold += 1
+            continue
+        rows.append((s, u, name, sig, how))
+    out = []
+    for s, u, name, sig, how in sorted(rows, key=lambda r: -r[0]):
+        out.append(reasons.record("fallback", how, at=h.at(name, sig), fn=u, s=round(s, 3)))
+    summary = {"flint": "run", "native": native}
+    if cold:
+        summary["cold"] = cold
+    sys.stderr.write("".join(reasons.line(d) for d in out + [summary]))
+    return True
+
+
 def write_json_report(h, path):
     """One JSON line: why the program is not running as one native binary, and each function's outcome."""
+    from flintlang import reasons
     hybrid_why = None
     try:
         with open(run_memo(path)) as f:
             how, _, what = f.read().partition("\t")
-        hybrid_why = what if how == "hybrid" else None
+        hybrid_why = what.partition("\t")[0] if how == "hybrid" else None
     except OSError:
         pass
     funcs = []
     for (name, sig), how in sorted(h.report.items()):
         fn, line = h.loops.get(name, (name, None))
-        funcs.append({"function": fn, "loop_line": line, "sig": list(sig), "how": how})
+        e = {"function": fn, "loop_line": line, "sig": list(sig), "how": how}
+        if how != "native":
+            e["code"], e["at"] = reasons.code(how), h.location(name, sig)
+        if TIMED:
+            e["py_s"] = round(h.py_time.get(name, 0.0), 4)
+        funcs.append(e)
     import json
-    entry = {"rerun_why": os.environ.get("FLINT_RERUN_WHY"), "hybrid_why": hybrid_why, "functions": funcs}
+    rerun_why = os.environ.get("FLINT_RERUN_WHY")
+    entry = {"rerun_why": rerun_why, "hybrid_why": hybrid_why, "functions": funcs}
+    if rerun_why:
+        entry["rerun_code"] = reasons.code(rerun_why)
+    if hybrid_why:
+        entry["hybrid_code"] = reasons.code(hybrid_why)
     try:
         with open(REPORT_JSON, "a") as f:
             f.write(json.dumps(entry) + "\n")

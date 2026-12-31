@@ -630,7 +630,7 @@ def check(src, workdir):
     want, _ = outcome([sys.executable], path, timeout=10)
     if want[0] == "timeout":  # too slow to be a useful test (lists that double in nested loops)
         return want, want, ""
-    env_report = {**os.environ, "FLINT_REPORT": "1"}
+    env_report = {**os.environ, "FLINT_REPORT": "1", "FLINT_FORMAT": "text"}  # parsed below
     try:
         r = subprocess.run([sys.executable, "-m", "flintlang", "run", path], capture_output=True, timeout=60,
                            cwd=workdir, env=env_report)
