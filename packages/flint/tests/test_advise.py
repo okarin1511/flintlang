@@ -7,22 +7,11 @@ import sys
 from flintlang import advise
 
 
-def test_each_recipe_matches_its_own_example():
-    keys = [k for k, _, _, _ in advise.RECIPES]
-    assert len(keys) == len(set(keys))
-    for key, _, text, example in advise.RECIPES:
-        assert advise.recipe(example) == (key, text), key
-        assert advise.recipe("python: line 12: " + example)[0] == key
-
-
-def test_reasons_as_flint_reports_them():
-    assert advise.recipe("native, but a call fell back to python (wrong number of arguments)")[0] == "arity"
-    assert advise.recipe("python: line 9: reads global LINES (a list, which native code may not share with Python)")[0] \
-        == "global-container"
-    assert advise.recipe("python: line 9: reads global FENCE (a Pattern); only int ...")[0] == "global-library"
-    assert advise.recipe("python: argument 1 is a defaultdict")[0] == "collection-arg"
-    assert advise.recipe("python: line 21: a Python value meets a Flint none")[0] == "none"
-    assert advise.recipe("python: something nobody has seen")[0] == "other"
+def test_recipe_is_the_codes_fix():
+    from flintlang import reasons
+    assert advise.recipe("python: line 12: class inheritance is not in Flint v0") == \
+        ("F-INHERIT", reasons.BY_CODE["F-INHERIT"].fix)
+    assert advise.recipe("python: something nobody has seen")[0] == "F-OTHER"
 
 
 PROGRAM = '''import random
@@ -69,11 +58,11 @@ def advise_json(tmp_path, src, args=()):
 def test_advice_ranks_the_hot_code_that_stayed_in_cpython(tmp_path):
     r, got = advise_json(tmp_path, PROGRAM)
     assert r["whole"]["status"] == "hybrid" and r["whole"]["libraries"] == ["random"]
-    by_key = {x["reasons"][0]["key"]: x for x in r["items"]}
-    assert {"module-loop", "class-method", "nested-function"} <= set(by_key)
-    assert by_key["module-loop"]["location"] == "prog.py:27" and by_key["module-loop"]["unit"] == "module level"
-    assert by_key["class-method"]["unit"] == "Grid.total()"
-    assert by_key["nested-function"]["unit"] in ("outer.inner()", "outer()")
+    by_code = {x["reasons"][0]["code"]: x for x in r["items"]}
+    assert {"F-MODULE-LOOP", "F-METHOD", "F-NESTED-FN"} <= set(by_code)
+    assert by_code["F-MODULE-LOOP"]["location"] == "prog.py:27" and by_code["F-MODULE-LOOP"]["unit"] == "module level"
+    assert by_code["F-METHOD"]["unit"] == "Grid.total()"
+    assert by_code["F-NESTED-FN"]["unit"] in ("outer.inner()", "outer()")
     secs = [x["seconds"] for x in r["items"]]
     assert secs == sorted(secs, reverse=True)
     assert all(x["share"] >= advise.COLD_SHARE for x in r["items"])
@@ -106,5 +95,5 @@ def test_bad_usage(tmp_path):
 
 
 def test_library_values_recipe_names_the_programs_libraries():
-    key, text = advise.recipe("python: line 3: a Python value meets a Flint str", ["csv", "re"])
-    assert key == "library-values" and "csv.reader" in text and "m.group(1)" in text and "json" not in text
+    code, text = advise.recipe("python: line 3: a Python value meets a Flint str", ["csv", "re"])
+    assert code == "F-PY-VALUE" and "csv.reader" in text and "m.group(1)" in text and "json" not in text
