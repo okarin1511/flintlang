@@ -1,0 +1,8 @@
+flint advise: fire.py ran 1.062s: 0.004s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid, only because of: line 21: *args unpacking is not in Flint v0 [star-args]
+   fix: Write the arguments out: `f(xs[0], xs[1])` for `f(*xs)`, `main(sys.argv[1:])` with main taking the list. For `zip(*rows)`, index explicitly: `[[r[i] for r in rows] for i in range(min(len(r) for r in rows))] if rows else []` (lists, not tuples: wrap each in tuple() if the columns are printed, hashed or compared).
+1. fire.py:11 main(): loop at line 11: 0.003s (69%)
+   why: argument 4 is a deque [collection-arg]
+   fix: Pass plain types: `dict(c)` for a Counter or defaultdict, read with `.get(k, 0)` (or the default) instead of `c[k]`; for a deque, a list and a head index instead of popleft(). Only when the function does not print or compare the container itself, and does not change it.
+cold, skipped: 2 more (0.001s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

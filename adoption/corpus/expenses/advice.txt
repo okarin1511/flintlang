@@ -1,0 +1,4 @@
+flint advise: expenses.py ran 0.021s: 0.001s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports argparse, datetime, decimal, json, pathlib): each function compiles on its own when library values stay out of it.
+hot code: none. Nothing that stayed in CPython costs measurable time; leave the program as it is.
+cold, skipped: 1 more (0.001s together).

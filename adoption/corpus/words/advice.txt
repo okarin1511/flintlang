@@ -1,0 +1,7 @@
+flint advise: topwords.py ran 0.044s: 0.029s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports argparse, pathlib, re): each function compiles on its own when library values stay out of it.
+1. topwords.py:43 main(): loop at line 43: 0.028s (95%)
+   why: argument 1 is a Counter [collection-arg]
+   fix: Pass plain types: `dict(c)` for a Counter or defaultdict, read with `.get(k, 0)` (or the default) instead of `c[k]`; for a deque, a list and a head index instead of popleft(). Only when the function does not print or compare the container itself, and does not change it.
+cold, skipped: 2 more (0.002s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

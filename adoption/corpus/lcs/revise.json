@@ -1,0 +1,9 @@
+{
+ "task": "lcs",
+ "model": "sonnet",
+ "advice": [],
+ "whole": "library-values",
+ "cost": 0.0612,
+ "turns": 3,
+ "wall": 91.9
+}

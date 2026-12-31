@@ -1,0 +1,11 @@
+{
+ "task": "cipher",
+ "model": "sonnet",
+ "advice": [
+  "global-container"
+ ],
+ "whole": "open-kwargs",
+ "cost": 0.0636,
+ "turns": 3,
+ "wall": 11.9
+}

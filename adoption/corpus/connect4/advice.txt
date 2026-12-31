@@ -1,0 +1,16 @@
+flint advise: connect4.py ran 6.874s: 1.623s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports random): each function compiles on its own when library values stay out of it.
+1. connect4.py:32 wins_at(): 0.833s (51%)
+   why: a native call costs more than it saves (7.2 us native, 1.6 us in Python) [quick-call]
+   fix: The function is too small for a native call to pay off; make the loop that calls it native instead (fix what keeps the caller in CPython), and this function compiles inside it.
+2. connect4.py:58 lookahead_bot(): 0.363s (22%)
+   why: argument 3 is a Random [random-arg]
+   fix: A random generator stays in CPython. If the loop draws from it, leave that loop; move the work that draws nothing into its own function over plain values. Drawing the numbers ahead changes the output unless nothing else draws in between, in the same order.
+3. connect4.py:25 undo(): 0.197s (12%)
+   why: undo() changes a container it was given [mutates-arg]
+   fix: Work on a copy and return it (`xs = list(xs)` or `d = dict(d)` first, `return xs`), and have the caller write it back in place, `data[:] = f(data)` (a dict: `d.clear(); d.update(f(d))`), so every other reference still sees the change.
+4. connect4.py:17 drop(): 0.157s (10%)
+   why: drop() changes a container it was given [mutates-arg]
+   fix: Work on a copy and return it (`xs = list(xs)` or `d = dict(d)` first, `return xs`), and have the caller write it back in place, `data[:] = f(data)` (a dict: `d.clear(); d.update(f(d))`), so every other reference still sees the change.
+cold, skipped: 7 more (0.073s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

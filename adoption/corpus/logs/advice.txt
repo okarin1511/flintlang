@@ -1,0 +1,7 @@
+flint advise: analyze_logs.py ran 0.082s: 0.051s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports pathlib, re): each function compiles on its own when library values stay out of it.
+1. analyze_logs.py:24 main(): 0.051s (100%)
+   why: line 29: open(errors=...) is not in Flint v0 [open-kwargs]
+   fix: Open and read the file in a loop-free helper or in the caller, keeping the same open() arguments, and pass the text (or `f.read().splitlines()`-style lines, or csv rows as list[list[str]]) to the hot code.
+cold, skipped: 2 more (0.000s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

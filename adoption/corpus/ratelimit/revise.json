@@ -1,0 +1,11 @@
+{
+ "task": "ratelimit",
+ "model": "sonnet",
+ "advice": [
+  "module-loop"
+ ],
+ "whole": null,
+ "cost": 0.1303,
+ "turns": 8,
+ "wall": 36.8
+}

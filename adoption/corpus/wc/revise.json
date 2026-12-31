@@ -1,0 +1,11 @@
+{
+ "task": "wc",
+ "model": "sonnet",
+ "advice": [
+  "library-values"
+ ],
+ "whole": null,
+ "cost": 0.0802,
+ "turns": 5,
+ "wall": 18.7
+}

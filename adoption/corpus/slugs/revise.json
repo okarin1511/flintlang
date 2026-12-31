@@ -1,0 +1,12 @@
+{
+ "task": "slugs",
+ "model": "sonnet",
+ "advice": [
+  "global-container",
+  "empty-arg"
+ ],
+ "whole": null,
+ "cost": 0.0658,
+ "turns": 4,
+ "wall": 11.4
+}

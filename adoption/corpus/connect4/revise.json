@@ -1,0 +1,14 @@
+{
+ "task": "connect4",
+ "model": "sonnet",
+ "advice": [
+  "quick-call",
+  "random-arg",
+  "mutates-arg",
+  "mutates-arg"
+ ],
+ "whole": null,
+ "cost": 0.1294,
+ "turns": 8,
+ "wall": 44.2
+}

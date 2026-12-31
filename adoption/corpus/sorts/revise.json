@@ -1,0 +1,14 @@
+{
+ "task": "sorts",
+ "model": "sonnet",
+ "advice": [
+  "mutates-arg",
+  "nested-function",
+  "library-values",
+  "mutates-arg"
+ ],
+ "whole": null,
+ "cost": 0.1255,
+ "turns": 6,
+ "wall": 155.4
+}

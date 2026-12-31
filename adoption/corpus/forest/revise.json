@@ -1,0 +1,11 @@
+{
+ "task": "forest",
+ "model": "sonnet",
+ "advice": [
+  "collection-arg"
+ ],
+ "whole": "star-args",
+ "cost": 0.0837,
+ "turns": 4,
+ "wall": 18.4
+}

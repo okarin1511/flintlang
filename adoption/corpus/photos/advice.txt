@@ -1,0 +1,4 @@
+flint advise: finddupes.py ran 0.059s: 0.003s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports argparse, hashlib, os, shlex): each function compiles on its own when library values stay out of it.
+hot code: none. Nothing that stayed in CPython costs measurable time; leave the program as it is.
+cold, skipped: 4 more (0.003s together).

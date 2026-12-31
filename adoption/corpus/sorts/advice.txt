@@ -1,0 +1,16 @@
+flint advise: sorts.py ran 1.743s: 0.820s in loop-bearing code that stayed in CPython, 0.061s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports os, random, time): each function compiles on its own when library values stay out of it.
+1. sorts.py:33 quicksort(): loop at line 33: 0.422s (48%)
+   why: __flint_quicksort_L33() changes a container it was given [mutates-arg]
+   fix: Work on a copy and return it (`xs = list(xs)` or `d = dict(d)` first, `return xs`), and have the caller write it back in place, `data[:] = f(data)` (a dict: `d.clear(); d.update(f(d))`), so every other reference still sees the change.
+2. sorts.py:56 heapsort.sift_down(): 0.336s (38%)
+   why: nested functions are not compiled in hybrid mode [nested-function]
+   fix: Lift the nested def to module level and pass the variables it reads from the enclosing function as extra arguments; if it rebinds them (nonlocal), return the new values and assign them at the call site.
+3. sorts.py:78 main(): 0.033s (4%)
+   why: line 80: a Python value meets a Flint str [library-values]
+   fix: Library results reach the hot code. Convert them to plain types in the caller or a loop-free helper, and pass those in: the hot function should see only int, float, str, bool and lists, dicts, sets and tuples of them.
+4. sorts.py:52 heapsort(): 0.027s (3%)
+   why: heapsort() changes a container it was given [mutates-arg]
+   fix: Work on a copy and return it (`xs = list(xs)` or `d = dict(d)` first, `return xs`), and have the caller write it back in place, `data[:] = f(data)` (a dict: `d.clear(); d.update(f(d))`), so every other reference still sees the change.
+cold, skipped: 2 more (0.004s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

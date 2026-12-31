@@ -1,0 +1,7 @@
+flint advise: orbits.py ran 1.859s: 1.758s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports numpy): each function compiles on its own when library values stay out of it.
+1. orbits.py:38 main(): loop at line 38: 1.758s (100%)
+   why: argument 1 is a ndarray [ndarray-arg]
+   fix: Pass `arr.tolist()` and return plain lists, then convert back with `np.array(...)` before anything prints or reuses it: only when the function does scalar arithmetic on float64 or int64 elements.
+cold, skipped: 2 more (0.000s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

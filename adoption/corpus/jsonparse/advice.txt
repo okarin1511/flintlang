@@ -1,0 +1,16 @@
+flint advise: jsonstats.py ran 0.123s: 0.088s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports os): each function compiles on its own when library values stay out of it.
+1. jsonstats.py:38 Parser.string(): 0.034s (38%)
+   why: a class method: hybrid mode compiles top-level functions only [class-method]
+   fix: Move the loop out of the method into a top-level function that takes the fields it reads (`self.items`, `self.n`) as arguments and returns what it computes; the method calls it and assigns the results to self.
+2. jsonstats.py:107 Parser.parse(): 0.026s (29%)
+   why: a class method: hybrid mode compiles top-level functions only [class-method]
+   fix: Move the loop out of the method into a top-level function that takes the fields it reads (`self.items`, `self.n`) as arguments and returns what it computes; the method calls it and assigns the results to self.
+3. jsonstats.py:33 Parser.ws(): 0.025s (28%)
+   why: a class method: hybrid mode compiles top-level functions only [class-method]
+   fix: Move the loop out of the method into a top-level function that takes the fields it reads (`self.items`, `self.n`) as arguments and returns what it computes; the method calls it and assigns the results to self.
+4. jsonstats.py:78 Parser.number(): 0.003s (4%)
+   why: a class method: hybrid mode compiles top-level functions only [class-method]
+   fix: Move the loop out of the method into a top-level function that takes the fields it reads (`self.items`, `self.n`) as arguments and returns what it computes; the method calls it and assigns the results to self.
+cold, skipped: 3 more (0.000s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

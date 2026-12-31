@@ -1,0 +1,11 @@
+flint advise: solve.py ran 0.066s: 0.037s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid, only because of: line 20: type mismatch: none vs int [none]
+   fix: Keep None out of the hot code: use a sentinel of the same type that cannot be a real value (-1 for an index or count, "" for a name that is never empty) inside the function, and turn it back into None before it leaves (is returned, printed or compared with `is None`).
+1. solve.py:13 solve(): 0.034s (91%)
+   why: solve() changes a container it was given [mutates-arg]
+   fix: Work on a copy and return it (`xs = list(xs)` or `d = dict(d)` first, `return xs`), and have the caller write it back in place, `data[:] = f(data)` (a dict: `d.clear(); d.update(f(d))`), so every other reference still sees the change.
+2. solve.py:15 solve(): loop at line 15: 0.002s (6%)
+   why: argument 1 is None [none]
+   fix: Keep None out of the hot code: use a sentinel of the same type that cannot be a real value (-1 for an index or count, "" for a name that is never empty) inside the function, and turn it back into None before it leaves (is returned, printed or compared with `is None`).
+cold, skipped: 3 more (0.001s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

@@ -1,0 +1,11 @@
+{
+ "task": "flights",
+ "model": "sonnet",
+ "advice": [
+  "module-loop"
+ ],
+ "whole": null,
+ "cost": 0.1515,
+ "turns": 9,
+ "wall": 39.1
+}

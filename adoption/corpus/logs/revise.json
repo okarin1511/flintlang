@@ -1,0 +1,11 @@
+{
+ "task": "logs",
+ "model": "sonnet",
+ "advice": [
+  "open-kwargs"
+ ],
+ "whole": null,
+ "cost": 0.0933,
+ "turns": 7,
+ "wall": 21.9
+}

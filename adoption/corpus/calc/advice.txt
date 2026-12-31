@@ -1,0 +1,13 @@
+flint advise: calc.py ran 3.060s: 3.027s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports fractions, re): each function compiles on its own when library values stay out of it.
+1. calc.py:56 Parser.term(): 1.324s (44%)
+   why: a class method: hybrid mode compiles top-level functions only [class-method]
+   fix: Move the loop out of the method into a top-level function that takes the fields it reads (`self.items`, `self.n`) as arguments and returns what it computes; the method calls it and assigns the results to self.
+2. calc.py:14 tokenize(): 1.259s (42%)
+   why: line 18: reads global TOKEN (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code [global-library]
+   fix: Use the library object (a compiled regex, a module-level Random, ...) in the caller or a loop-free helper and pass plain results (str, list[str], int) into the hot function. Replace a regex with str methods only if they match exactly the same strings.
+3. calc.py:50 Parser.expr(): 0.354s (12%)
+   why: a class method: hybrid mode compiles top-level functions only [class-method]
+   fix: Move the loop out of the method into a top-level function that takes the fields it reads (`self.items`, `self.n`) as arguments and returns what it computes; the method calls it and assigns the results to self.
+cold, skipped: 2 more (0.090s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

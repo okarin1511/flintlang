@@ -1,0 +1,12 @@
+{
+ "task": "monty",
+ "model": "sonnet",
+ "advice": [
+  "random-arg",
+  "random-arg"
+ ],
+ "whole": null,
+ "cost": 0.0689,
+ "turns": 3,
+ "wall": 21.8
+}

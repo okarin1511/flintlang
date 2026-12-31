@@ -1,0 +1,6 @@
+flint advise: bank_sim.py ran 0.331s: 0.322s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports random): each function compiles on its own when library values stay out of it.
+1. bank_sim.py:20 module level: 0.322s (100%)
+   why: a module-level loop that cannot be moved out of the module body [module-loop]
+   fix: Move the module-level code (the loop and the statements around it) into `def main():` and call `main()` where it was (under `if __name__ == "__main__":` if it was there). A variable that other functions read as a global must stay at module level, or be passed to them as an argument.
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

@@ -1,0 +1,11 @@
+{
+ "task": "words",
+ "model": "sonnet",
+ "advice": [
+  "collection-arg"
+ ],
+ "whole": null,
+ "cost": 0.0692,
+ "turns": 3,
+ "wall": 13.4
+}

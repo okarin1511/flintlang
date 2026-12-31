@@ -1,0 +1,7 @@
+flint advise: solve_maze.py ran 0.024s: 0.005s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid, only because of: line 8: lambda is only allowed as key= or as the function given to map() [lambda]
+   fix: Write the lambda's expression inline where it is called (or as a top-level def called by name); a lambda compiles only as the key= of sorted/min/max/.sort() or as map()'s function.
+1. solve_maze.py:6 solve(): 0.005s (100%)
+   why: line 8: lambda is only allowed as key= or as the function given to map() [lambda]
+   fix: Write the lambda's expression inline where it is called (or as a top-level def called by name); a lambda compiles only as the key= of sorted/min/max/.sort() or as map()'s function.
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

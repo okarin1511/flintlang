@@ -1,0 +1,12 @@
+{
+ "task": "huffman",
+ "model": "sonnet",
+ "advice": [
+  "bytearray-arg",
+  "other"
+ ],
+ "whole": null,
+ "cost": 0.1366,
+ "turns": 8,
+ "wall": 160.2
+}

@@ -1,0 +1,11 @@
+{
+ "task": "invoices",
+ "model": "sonnet",
+ "advice": [
+  "module-loop"
+ ],
+ "whole": null,
+ "cost": 0.077,
+ "turns": 4,
+ "wall": 16.2
+}

@@ -1,0 +1,15 @@
+{
+ "task": "jsonparse",
+ "model": "sonnet",
+ "advice": [
+  "class-method",
+  "class-method",
+  "class-method",
+  "class-method"
+ ],
+ "whole": null,
+ "cost": 0,
+ "turns": null,
+ "wall": 118.1,
+ "cost_unknown": "no result from claude -p (capped at $0.3 by --max-budget-usd)"
+}

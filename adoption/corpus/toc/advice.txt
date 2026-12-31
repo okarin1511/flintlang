@@ -1,0 +1,10 @@
+flint advise: make_toc.py ran 0.040s: 0.011s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports pathlib, re): each function compiles on its own when library values stay out of it.
+1. make_toc.py:21 headings(): 0.006s (54%)
+   why: line 24: reads global FENCE (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code [global-library]
+   fix: Use the library object (a compiled regex, a module-level Random, ...) in the caller or a loop-free helper and pass plain results (str, list[str], int) into the hot function. Replace a regex with str methods only if they match exactly the same strings.
+2. make_toc.py:43 build_toc(): loop at line 43: 0.005s (46%)
+   why: argument 2 is an empty list [empty-arg]
+   fix: No rewrite: an empty container has no element type, so that call runs in CPython; the calls that get items compile.
+cold, skipped: 1 more (0.000s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

@@ -1,0 +1,11 @@
+flint advise: tictactoe.py ran 0.497s: 0.467s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid, only because of: line 34: the only decorator is @export (from js import export) [decorator]
+   fix: For @lru_cache/@cache on a function without side effects: drop the decorator and memoise in a dict that the hot caller creates and passes down (`memo: dict`), filling it the same way. For other decorators, move the loop into an undecorated helper that the decorated function calls.
+1. tictactoe.py:20 explore.go(): 0.278s (59%)
+   why: nested functions are not compiled in hybrid mode [nested-function]
+   fix: Lift the nested def to module level and pass the variables it reads from the enclosing function as extra arguments; if it rebinds them (nonlocal), return the new values and assign them at the call site.
+2. tictactoe.py:8 winner(): 0.182s (39%)
+   why: line 9: reads global LINES (a list, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code [global-container]
+   fix: Pass the global as an argument instead of reading it (`def f(xs, table)` called as `f(xs, TABLE)`). If f is called in a loop, make that loop native too, so the container converts once.
+cold, skipped: 4 more (0.007s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

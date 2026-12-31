@@ -1,0 +1,9 @@
+{
+ "task": "deps",
+ "model": "sonnet",
+ "advice": [],
+ "whole": "mixed-types",
+ "cost": 0.0662,
+ "turns": 5,
+ "wall": 10.9
+}

@@ -1,0 +1,12 @@
+{
+ "task": "roman",
+ "model": "sonnet",
+ "advice": [
+  "global-library",
+  "path-arg"
+ ],
+ "whole": null,
+ "cost": 0.0984,
+ "turns": 6,
+ "wall": 25.1
+}

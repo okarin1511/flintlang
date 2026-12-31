@@ -1,0 +1,11 @@
+{
+ "task": "payroll",
+ "model": "sonnet",
+ "advice": [
+  "module-loop"
+ ],
+ "whole": null,
+ "cost": 0.0745,
+ "turns": 4,
+ "wall": 16.6
+}

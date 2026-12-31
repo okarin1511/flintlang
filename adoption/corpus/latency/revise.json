@@ -1,0 +1,12 @@
+{
+ "task": "latency",
+ "model": "sonnet",
+ "advice": [
+  "builtin-as-value",
+  "mutates-arg"
+ ],
+ "whole": null,
+ "cost": 0.1066,
+ "turns": 8,
+ "wall": 78.3
+}

@@ -1,0 +1,11 @@
+{
+ "task": "bank",
+ "model": "sonnet",
+ "advice": [
+  "module-loop"
+ ],
+ "whole": null,
+ "cost": 0.0942,
+ "turns": 7,
+ "wall": 23.7
+}

@@ -1,0 +1,11 @@
+{
+ "task": "matmul",
+ "model": "sonnet",
+ "advice": [
+  "star-args"
+ ],
+ "whole": "star-args",
+ "cost": 0.0639,
+ "turns": 5,
+ "wall": 12.9
+}

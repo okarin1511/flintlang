@@ -1,0 +1,12 @@
+{
+ "task": "tictactoe",
+ "model": "sonnet",
+ "advice": [
+  "nested-function",
+  "global-container"
+ ],
+ "whole": "decorator",
+ "cost": 0.0697,
+ "turns": 3,
+ "wall": 13.8
+}

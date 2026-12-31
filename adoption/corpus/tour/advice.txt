@@ -1,0 +1,10 @@
+flint advise: tsp.py ran 6.251s: 5.416s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports csv, numpy, time): each function compiles on its own when library values stay out of it.
+1. tsp.py:38 or_opt(): loop at line 38: 4.784s (88%)
+   why: argument 2 is a ndarray [ndarray-arg]
+   fix: Pass `arr.tolist()` and return plain lists, then convert back with `np.array(...)` before anything prints or reuses it: only when the function does scalar arithmetic on float64 or int64 elements.
+2. tsp.py:23 two_opt(): loop at line 23: 0.511s (9%)
+   why: argument 2 is a ndarray [ndarray-arg]
+   fix: Pass `arr.tolist()` and return plain lists, then convert back with `np.array(...)` before anything prints or reuses it: only when the function does scalar arithmetic on float64 or int64 elements.
+cold, skipped: 6 more (0.120s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

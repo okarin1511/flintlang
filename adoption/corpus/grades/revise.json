@@ -1,0 +1,11 @@
+{
+ "task": "grades",
+ "model": "sonnet",
+ "advice": [
+  "library-values"
+ ],
+ "whole": null,
+ "cost": 0.1282,
+ "turns": 7,
+ "wall": 35.5
+}

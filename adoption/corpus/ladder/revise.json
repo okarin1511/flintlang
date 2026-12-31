@@ -1,0 +1,11 @@
+{
+ "task": "ladder",
+ "model": "sonnet",
+ "advice": [
+  "module-loop"
+ ],
+ "whole": "none",
+ "cost": 0.0611,
+ "turns": 3,
+ "wall": 11.5
+}

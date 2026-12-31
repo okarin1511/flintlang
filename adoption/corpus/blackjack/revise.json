@@ -1,0 +1,11 @@
+{
+ "task": "blackjack",
+ "model": "sonnet",
+ "advice": [
+  "nested-function"
+ ],
+ "whole": null,
+ "cost": 0.0611,
+ "turns": 3,
+ "wall": 15.7
+}

@@ -1,0 +1,2 @@
+flint advise: stairs.py ran 0.776s: 0.001s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: compiles whole to one native binary (`flint run` runs it natively). Nothing to rewrite.

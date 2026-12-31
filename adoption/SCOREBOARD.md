@@ -170,6 +170,120 @@ Each loop-bearing function of a hybrid program, by the reason it did not run nat
 | words | hybrid | name __doc__ is not defined | 0/1 | yes | 0.40s (x10) | 0.40s | 1.00x |
 <!-- scoreboard:end -->
 
+## The agent loop: `flint advise`, then one revision
+
+"Zero code changes" is a human constraint; an agent can rewrite its own code for free. So the other way to
+raise these numbers is to tell the agent what to change. `flint advise` runs a program and lists, slowest first,
+each function or loop that stayed in CPython, with Flint's reason and a rewrite recipe that keeps the output
+identical. Here every corpus program went through that loop once: `corpus.py revise` ran `flint advise` on the
+program's own fixtures and gave the report to `claude -p` (Sonnet) with the program, asking it to apply the
+fixes without changing what the program prints or writes (programs with no hot code in CPython were left as
+they are). `corpus.py measure --variant revised` then measured each `revised.py` like the original, and checked
+its output, under python3 and under `flint run`, against the original program's under python3 on the agent's
+fixtures and the 10x ones. Any difference counts as a failure of the loop. The advice each program got is in
+`corpus/<task>/advice.txt`.
+
+<!-- revise:start -->
+Measured 2026-12-31: Flint `01216ed`, Python 3.13.18, 57 programs; revisions by `claude -p` (sonnet), $4.06 in model calls, plus 2 whose cost `claude -p` did not report (at most $0.30 each).
+
+| | before (as the agent wrote it) | after `flint advise` and one revision |
+|---|---|---|
+| programs given advice to act on | | 47/57 (the rest had no hot code in CPython) |
+| programs the agent changed | | 47/57 |
+| whole program runs natively | 5/57 (9%) | 12/57 (21%) |
+| loop-bearing functions that run natively | **13/119 (11%)** | **35/128 (27%)** |
+| output identical to the original program's (python3 and `flint run`, agent's and 10x fixtures) | 57/57 (100%) | **55/57 (96%)** |
+| speedup, `flint run` over python3 of the same program, median / geomean | 1.00x / 1.15x | 1.00x / 1.38x |
+| speedup, revised under `flint run` over the original under python3 | | **1.00x / 1.41x** |
+
+Speedups are over the 54 programs timed in both (output identical, no fixed-time budget). A revision whose output differs from the original's, under python3 or under `flint run`, is a failure of the loop and is left out of them.
+
+Failures: deps (`flint run` differs from python3 on the revised program: run 0, stdout line 1: python '1 cycle(s) found:' vs flint '2 cycle(s) found:'); jsonparse (`flint run` differs from python3 on the revised program, 10x fixtures: run 0: stdout lengths differ (8 vs 0 lines)).
+
+| program | advice (hot spots, by recipe) | changed | functions native | python3 | flint before | flint after | speedup before | after |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| anagrams | no hot code to rewrite | no | 1/1 -> 1/1 | 0.46s | 0.23s | 0.22s | 1.94x | 2.11x |
+| backtest | builtin-as-value | yes | 0/1 -> 1/2 | 0.03s | 0.03s | 0.03s | 0.99x | 0.88x |
+| bank | module-loop | yes | 0/1 -> 0/1 | 0.10s | 0.10s | 0.08s | 1.01x | 1.21x |
+| blackjack | nested-function | yes | 0/1 -> 0/1 | 1.25s | 1.25s | 1.25s | 1.00x | 1.00x |
+| calc | class-method, global-library, class-method | yes | 0/4 -> 1/5 | 18.32s | 16.94s | 18.38s | 1.09x | 1.00x |
+| cipher | global-container, open-kwargs | yes | 1/2 -> 2/2 | 0.28s | 0.15s | 0.09s | 1.87x | 3.29x |
+| coins | no hot code to rewrite | no | 1/1 -> 1/1 | 0.02s | 0.03s | 0.02s | 0.84x | 0.92x |
+| connect4 | quick-call, random-arg, mutates-arg, mutates-arg | yes | 0/8 -> 0/7 | 1.11s | 1.08s | 1.18s | 1.00x | 0.94x |
+| contacts | module-loop | yes | 0/2 -> 0/2 | 0.03s | 0.03s | 0.03s | 0.83x | 0.95x |
+| csv | library-values | yes | 0/1 -> 0/3 | 0.11s | 0.12s | 0.13s | 0.94x | 0.86x |
+| customers | module-loop | yes | 0/1 -> 0/1 | 0.30s | 0.30s | 0.28s | 1.00x | 1.07x |
+| deps | mixed-types | yes | 0/2 -> 2/2 | 0.01s | 0.02s | 0.02s | 0.89x | **differs** |
+| dice | module-loop | yes | 0/1 -> 0/1 | 0.02s | 0.03s | 0.03s | 1.00x | 0.93x |
+| du | nested-function, builtin-as-value | yes | 0/4 -> 0/3 | 0.07s | 0.08s | 0.07s | 0.88x | 1.00x |
+| epidemic | module-loop | yes | 0/1 -> 0/1 | 0.30s | 0.31s | 0.30s | 0.96x | 0.98x |
+| events | library-values | yes | 0/1 -> 1/4 | 0.24s | 0.25s | 0.32s | 1.01x | 0.77x |
+| expenses | no hot code to rewrite | no | 0/2 -> 0/2 | 0.12s | 0.13s | 0.13s | 0.99x | 0.92x |
+| flights | module-loop | yes | 0/2 -> 1/3 | 0.04s | 0.04s | 0.05s | 1.00x | 0.86x |
+| forest | collection-arg, star-args | yes | 0/1 -> 1/1 | 0.01s | 0.02s | 0.02s | 0.90x | 0.74x |
+| friends | module-loop | yes | 0/1 -> 0/1 | 0.02s | 0.02s | 0.02s | 0.96x | 0.96x |
+| grades | library-values | yes | 0/2 -> 0/2 | 0.04s | 0.04s | 0.05s | 0.95x | 0.91x |
+| huffman | bytearray-arg, other | yes | 0/4 -> 0/4 | 3.57s | 3.77s | 4.11s | 0.99x | 0.87x |
+| invoices | module-loop | yes | 0/1 -> 0/1 | 0.99s | 1.05s | 0.52s | 1.05x | 1.91x |
+| islands | no hot code to rewrite | no | 2/2 -> 2/2 | 0.04s | 0.02s | 0.02s | 2.39x | 2.39x |
+| jsonparse | class-method, class-method, class-method, class-method | yes | 0/6 -> 1/6 | 0.49s | 0.39s | 224.23s | 0.99x | **differs** |
+| ladder | module-loop, none | yes | 0/1 -> 1/1 | 0.04s | 0.03s | 0.04s | 0.97x | 0.96x |
+| latency | builtin-as-value, mutates-arg | yes | 0/1 -> 1/2 | 1.31s | 1.04s | 0.85s | 1.01x | 1.54x |
+| lcs | library-values | yes | 2/3 -> 3/3 | 18.71s | 1.27s | 1.27s | 14.59x | 14.72x |
+| library | module-loop | yes | 0/1 -> 0/1 | 0.46s | 0.46s | 0.43s | 1.02x | 1.07x |
+| life | star-args | yes | 0/1 -> 1/1 | 0.11s | 0.06s | 0.05s | 1.94x | 2.22x |
+| links | module-loop | yes | 0/1 -> 0/1 | 0.02s | 0.02s | 0.02s | 0.92x | 1.04x |
+| logs | open-kwargs | yes | 0/2 -> 0/2 | 0.39s | 0.37s | 0.38s | 1.10x | 1.03x |
+| matmul | star-args, star-args | yes | 1/3 -> 2/3 | 0.48s | 0.47s | 0.04s | 0.99x | 13.82x |
+| maze | lambda, lambda | yes | 0/1 -> 0/2 | 0.02s | 0.02s | 0.02s | 0.89x | 0.92x |
+| median | no hot code to rewrite | no | 1/1 -> 1/1 | 0.73s | 0.18s | 0.18s | 3.96x | 3.99x |
+| meetings | no hot code to rewrite | no | 0/1 -> 0/1 | 0.02s | 0.02s | 0.02s | 0.97x | 0.88x |
+| monty | random-arg, random-arg | yes | 0/2 -> 0/3 | 0.77s | 0.73s | 0.65s | 1.05x | 1.18x |
+| orbits | ndarray-arg | yes | 0/2 -> 1/2 | 1.62s | 1.59s | 0.09s | 1.02x | 17.31x |
+| payroll | module-loop | yes | 0/1 -> 0/1 | 0.47s | 0.46s | 0.46s | 1.00x | 1.03x |
+| photos | no hot code to rewrite | no | 0/4 -> 0/4 | 0.02s | 0.02s | 0.02s | 0.90x | 0.93x |
+| poker | global-container, global-container | yes | 0/3 -> 1/2 | 0.68s | 0.69s | 0.46s | 1.00x | 1.47x |
+| queens | nested-function, nested-function | yes | 0/3 -> 2/2 | 0.17s | 0.17s | 0.02s | 1.00x | 9.08x |
+| ratelimit | module-loop | yes | 0/1 -> 0/3 | 0.31s | 0.33s | 0.24s | 0.98x | 1.29x |
+| reconcile | module-loop, open-kwargs | yes | 1/3 -> 1/3 | 0.03s | 0.03s | 0.03s | 0.98x | 0.98x |
+| reviews | module-loop | yes | 0/1 -> 0/1 | 0.29s | 0.30s | 0.28s | 0.97x | 1.04x |
+| roman | global-library, path-arg | yes | 0/2 -> 0/3 | 0.69s | 0.70s | 0.70s | 0.97x | 0.99x |
+| slugs | global-container, empty-arg | yes | 0/2 -> 0/2 | 0.22s | 0.21s | 0.21s | 1.03x | 1.02x |
+| sorts | mutates-arg, nested-function, library-values, mutates-arg | yes | 1/5 -> 2/4 | 13.63s | 10.40s | 5.60s | 1.23x | 2.43x |
+| spell | no hot code to rewrite | no | 2/2 -> 2/2 | 12.49s | 2.57s | 2.54s | 4.81x | 4.92x |
+| stairs | no hot code to rewrite | no | 0/1 -> 0/1 | 0.01s | 0.02s | 0.01s | 0.85x | 0.88x |
+| sudoku | mutates-arg, none, none | yes | 0/3 -> 3/3 | 0.34s | 0.34s | 0.15s | 0.99x | 2.24x |
+| tictactoe | nested-function, global-container, decorator | yes | 0/4 -> 0/3 | 0.32s | 0.32s | 0.32s | 0.99x | 1.00x |
+| toc | global-library, empty-arg | yes | 0/2 -> 0/2 | 0.06s | 0.06s | 0.06s | 0.98x | 0.92x |
+| todo | no hot code to rewrite | no | 0/2 -> 0/2 | 0.15s | 0.17s | 0.16s | 0.99x | 0.94x |
+| tour | ndarray-arg, ndarray-arg | yes | 0/5 -> 0/5 | 6.21s | 6.21s | 6.93s |  |  |
+| wc | library-values | yes | 0/1 -> 0/2 | 0.09s | 0.10s | 0.09s | 1.07x | 0.98x |
+| words | collection-arg | yes | 0/1 -> 0/1 | 0.39s | 0.40s | 0.40s | 1.00x | 0.96x |
+<!-- revise:end -->
+
+**What the loop does.** One pass of advice and revision almost triples the loop-bearing functions that run
+natively (13/119 to 35/128; the revisions split some functions, so the count grows) and takes whole-program
+native from 5 to 12 programs. The geomean speedup over the original program under python3 goes from 1.15x to
+1.41x on the same 54 programs. The median stays at 1.00x because most of the corpus finishes in well under
+half a second, where startup is the whole cost and there is nothing hot to fix. Where there was hot code the
+gains are large: `orbits` 17x (a numpy array passed as plain lists), `matmul` 14x (`zip(*b)` indexed
+explicitly), `queens` 9x (nested functions lifted), `cipher` 3.3x, `sorts` 2.5x, `sudoku` 2.2x. A few revisions
+cost a little on programs that take 20-300 ms (`events` 0.77x, `huffman` 0.87x, `csv` 0.86x).
+
+**Correctness.** Under python3, every one of the 57 revised programs prints and writes exactly what the
+original did, on the agent's fixtures and the 10x ones. The two failures under `flint run` are Flint bugs that
+the revisions exposed, not rewrites that changed behaviour, and they count as failures here as measured:
+
+- `deps` ([#38](https://github.com/okarin1511/flintlang/issues/38)): renaming a loop variable let the whole
+  program compile, and native code copied an iterator kept in a tuple on a stack where Python shares it, so the
+  DFS found two cycles instead of one.
+- `jsonparse` ([#39](https://github.com/okarin1511/flintlang/issues/39)): correct output at 1x, but each native
+  call re-converted the 582 KB non-ASCII text it was passed (41 s against python3's 0.04 s), so a 10x run hit the
+  timeout.
+
+The loop is also no better than the inputs it was run on: the agent was told the output must stay identical
+for any input, but the check here covers only the fixtures.
+
 ## What to attack first
 
 Ranked by how many of the 57 programs each limit keeps from running natively.
@@ -235,4 +349,6 @@ functions in CPython. Once the blockers above are gone, it becomes the next one 
 make scoreboard                                  # re-measure the saved corpus: no model calls
 python3 adoption/corpus.py table                 # print the tables from scoreboard.json
 python3 adoption/corpus.py generate --tasks name # regenerate one program (model call, ~$0.07)
+python3 adoption/corpus.py revise                # the agent loop: advise, then one revision each (model calls)
+python3 adoption/corpus.py measure --variant revised --write   # measure revised.py against the originals
 ```

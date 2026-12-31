@@ -1,0 +1,2 @@
+flint advise: islands.py ran 1.135s: 0.000s in loop-bearing code that stayed in CPython, 0.004s in native code (the rest: startup, compiling, libraries).
+program: compiles whole to one native binary (`flint run` runs it natively). Nothing to rewrite.

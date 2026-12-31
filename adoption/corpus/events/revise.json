@@ -1,0 +1,11 @@
+{
+ "task": "events",
+ "model": "sonnet",
+ "advice": [
+  "library-values"
+ ],
+ "whole": null,
+ "cost": 0.2203,
+ "turns": 10,
+ "wall": 79.2
+}

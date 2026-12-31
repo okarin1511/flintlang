@@ -1,0 +1,12 @@
+{
+ "task": "sudoku",
+ "model": "sonnet",
+ "advice": [
+  "mutates-arg",
+  "none"
+ ],
+ "whole": "none",
+ "cost": 0.0773,
+ "turns": 5,
+ "wall": 17.4
+}

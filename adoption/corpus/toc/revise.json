@@ -1,0 +1,12 @@
+{
+ "task": "toc",
+ "model": "sonnet",
+ "advice": [
+  "global-library",
+  "empty-arg"
+ ],
+ "whole": null,
+ "cost": 0.1209,
+ "turns": 9,
+ "wall": 30.0
+}

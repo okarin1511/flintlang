@@ -1,0 +1,10 @@
+flint advise: roman.py ran 0.092s: 0.079s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports pathlib, re): each function compiles on its own when library values stay out of it.
+1. roman.py:15 parse(): 0.068s (86%)
+   why: line 17: reads global CANONICAL (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code [global-library]
+   fix: Use the library object (a compiled regex, a module-level Random, ...) in the caller or a loop-free helper and pass plain results (str, list[str], int) into the hot function. Replace a regex with str methods only if they match exactly the same strings.
+2. roman.py:31 main(): loop at line 31: 0.011s (14%)
+   why: argument 2 is a PosixPath [path-arg]
+   fix: Pass `str(path)`, or read the file in the caller and pass its text or lines.
+cold, skipped: 2 more (0.000s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

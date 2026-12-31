@@ -1,0 +1,10 @@
+flint advise: latency_stats.py ran 1.062s: 0.164s in loop-bearing code that stayed in CPython, 0.002s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports argparse): each function compiles on its own when library values stay out of it.
+1. latency_stats.py:17 main(): 0.123s (74%)
+   why: line 20: name int is not defined [builtin-as-value]
+   fix: A builtin type is used as a value (argparse `type=float`, `defaultdict(list)` with another factory, ...). Move that setup (argument parsing, building the structure) into a loop-free function, and pass its results to a separate function that holds the loop.
+2. latency_stats.py:47 main(): loop at line 47: 0.041s (25%)
+   why: __flint_main_L47() changes a container it was given [mutates-arg]
+   fix: Work on a copy and return it (`xs = list(xs)` or `d = dict(d)` first, `return xs`), and have the caller write it back in place, `data[:] = f(data)` (a dict: `d.clear(); d.update(f(d))`), so every other reference still sees the change.
+cold, skipped: 1 more (0.000s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

@@ -1,0 +1,10 @@
+flint advise: poker.py ran 0.163s: 0.138s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports os): each function compiles on its own when library values stay out of it.
+1. poker.py:9 score(): 0.121s (88%)
+   why: line 11: reads global RANKS (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code [global-container]
+   fix: Pass the global as an argument instead of reading it (`def f(xs, table)` called as `f(xs, TABLE)`). If f is called in a loop, make that loop native too, so the container converts once.
+2. poker.py:45 main(): 0.016s (12%)
+   why: line 47: reads global RANKS (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code [global-container]
+   fix: Pass the global as an argument instead of reading it (`def f(xs, table)` called as `f(xs, TABLE)`). If f is called in a loop, make that loop native too, so the container converts once.
+cold, skipped: 1 more (0.000s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

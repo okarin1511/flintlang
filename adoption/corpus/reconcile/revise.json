@@ -1,0 +1,12 @@
+{
+ "task": "reconcile",
+ "model": "sonnet",
+ "advice": [
+  "module-loop",
+  "open-kwargs"
+ ],
+ "whole": null,
+ "cost": 0.0869,
+ "turns": 5,
+ "wall": 20.5
+}

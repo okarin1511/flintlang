@@ -1,0 +1,11 @@
+{
+ "task": "maze",
+ "model": "sonnet",
+ "advice": [
+  "lambda"
+ ],
+ "whole": "lambda",
+ "cost": 0.0691,
+ "turns": 6,
+ "wall": 12.8
+}

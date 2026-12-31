@@ -1,0 +1,8 @@
+{
+ "task": "photos",
+ "model": "sonnet",
+ "advice": [],
+ "whole": null,
+ "cost": 0.0,
+ "skipped": "no hot code to rewrite"
+}

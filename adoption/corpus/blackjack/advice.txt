@@ -1,0 +1,6 @@
+flint advise: blackjack_sim.py ran 4.316s: 4.290s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports random): each function compiles on its own when library values stay out of it.
+1. blackjack_sim.py:15 main(): 4.290s (100%)
+   why: line 20: nested functions are not in Flint v0 [nested-function]
+   fix: Lift the nested def to module level and pass the variables it reads from the enclosing function as extra arguments; if it rebinds them (nonlocal), return the new values and assign them at the call site.
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

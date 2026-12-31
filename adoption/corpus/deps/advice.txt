@@ -1,0 +1,6 @@
+flint advise: toposort.py ran 0.024s: 0.001s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid, only because of: line 44: type mismatch: int vs str [mixed-types]
+   fix: Give each variable one type: split a name reused for different kinds of values into two names; use a list where tuples of different lengths share a variable. Start an int accumulator at 0.0 only when a float is always added (else it prints 0.0, not 0).
+hot code: none. Nothing that stayed in CPython costs measurable time; leave the program as it is.
+cold, skipped: 3 more (0.001s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

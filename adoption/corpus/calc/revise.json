@@ -1,0 +1,13 @@
+{
+ "task": "calc",
+ "model": "sonnet",
+ "advice": [
+  "class-method",
+  "global-library",
+  "class-method"
+ ],
+ "whole": null,
+ "cost": 0.1101,
+ "turns": 4,
+ "wall": 36.4
+}

@@ -1,0 +1,2 @@
+flint advise: anagrams.py ran 1.402s: 0.000s in loop-bearing code that stayed in CPython, 0.015s in native code (the rest: startup, compiling, libraries).
+program: compiles whole to one native binary (`flint run` runs it natively). Nothing to rewrite.

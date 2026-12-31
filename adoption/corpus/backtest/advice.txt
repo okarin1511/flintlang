@@ -1,0 +1,7 @@
+flint advise: backtest.py ran 0.036s: 0.004s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports argparse, csv): each function compiles on its own when library values stay out of it.
+1. backtest.py:16 main(): 0.002s (68%)
+   why: line 19: name float is not defined [builtin-as-value]
+   fix: A builtin type is used as a value (argparse `type=float`, `defaultdict(list)` with another factory, ...). Move that setup (argument parsing, building the structure) into a loop-free function, and pass its results to a separate function that holds the loop.
+cold, skipped: 1 more (0.001s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

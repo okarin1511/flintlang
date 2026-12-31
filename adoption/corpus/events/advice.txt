@@ -1,0 +1,7 @@
+flint advise: analyze_events.py ran 0.094s: 0.070s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports argparse, json): each function compiles on its own when library values stay out of it.
+1. analyze_events.py:12 main(): 0.070s (100%)
+   why: line 21: a Python value meets a Flint str [library-values]
+   fix: Library results reach the hot code. Convert them to plain types in the caller or a loop-free helper, and pass those in: the hot function should see only int, float, str, bool and lists, dicts, sets and tuples of them. For this program: argparse: pass `args.x` values, not the Namespace; json: pass the lists and dicts json.load gives, not a value that mixes types in one list or dict.
+cold, skipped: 2 more (0.000s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

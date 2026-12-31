@@ -1,0 +1,12 @@
+{
+ "task": "poker",
+ "model": "sonnet",
+ "advice": [
+  "global-container",
+  "global-container"
+ ],
+ "whole": null,
+ "cost": 0.0866,
+ "turns": 6,
+ "wall": 20.7
+}

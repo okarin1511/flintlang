@@ -1,0 +1,11 @@
+{
+ "task": "csv",
+ "model": "sonnet",
+ "advice": [
+  "library-values"
+ ],
+ "whole": null,
+ "cost": 0.1467,
+ "turns": 7,
+ "wall": 45.4
+}

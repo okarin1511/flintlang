@@ -1,0 +1,6 @@
+flint advise: lcs_pairs.py ran 4.308s: 0.002s in loop-bearing code that stayed in CPython, 1.308s in native code (the rest: startup, compiling, libraries).
+program: hybrid, only because of: line 45: cannot unpack a py [library-values]
+   fix: Library results reach the hot code. Convert them to plain types in the caller or a loop-free helper, and pass those in: the hot function should see only int, float, str, bool and lists, dicts, sets and tuples of them.
+hot code: none. Nothing that stayed in CPython costs measurable time; leave the program as it is.
+cold, skipped: 1 more (0.002s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

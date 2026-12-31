@@ -1,0 +1,11 @@
+{
+ "task": "backtest",
+ "model": "sonnet",
+ "advice": [
+  "builtin-as-value"
+ ],
+ "whole": null,
+ "cost": 0.1082,
+ "turns": 6,
+ "wall": 28.7
+}

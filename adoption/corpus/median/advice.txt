@@ -1,0 +1,2 @@
+flint advise: running_median.py ran 0.995s: 0.000s in loop-bearing code that stayed in CPython, 0.018s in native code (the rest: startup, compiling, libraries).
+program: compiles whole to one native binary (`flint run` runs it natively). Nothing to rewrite.

@@ -1,0 +1,11 @@
+{
+ "task": "orbits",
+ "model": "sonnet",
+ "advice": [
+  "ndarray-arg"
+ ],
+ "whole": null,
+ "cost": 0.1327,
+ "turns": 9,
+ "wall": 47.5
+}

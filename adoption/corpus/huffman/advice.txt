@@ -1,0 +1,10 @@
+flint advise: huffman.py ran 0.725s: 0.677s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports hashlib, struct): each function compiles on its own when library values stay out of it.
+1. huffman.py:48 decompress(): loop at line 48: 0.466s (69%)
+   why: argument 3 is a bytearray [bytearray-arg]
+   fix: Pass `bytes(buf)` when the function only reads it (indexing a bytes gives the same ints); keep the bytearray where the code changes it.
+2. huffman.py:22 compress(): 0.200s (30%)
+   why: line 25: bytes.join needs bytes [other]
+   fix: No recipe for this one yet: rewrite the construct the reason names with plain loops over lists, dicts and strings of int/float/str, or leave it in CPython.
+cold, skipped: 5 more (0.011s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

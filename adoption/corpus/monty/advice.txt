@@ -1,0 +1,10 @@
+flint advise: monty_hall.py ran 2.860s: 2.843s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports random): each function compiles on its own when library values stay out of it.
+1. monty_hall.py:7 play(): 2.711s (95%)
+   why: argument 1 is a Random [random-arg]
+   fix: A random generator stays in CPython. If the loop draws from it, leave that loop; move the work that draws nothing into its own function over plain values. Drawing the numbers ahead changes the output unless nothing else draws in between, in the same order.
+2. monty_hall.py:21 main(): loop at line 21: 0.132s (5%)
+   why: argument 2 is a Random [random-arg]
+   fix: A random generator stays in CPython. If the loop draws from it, leave that loop; move the work that draws nothing into its own function over plain values. Drawing the numbers ahead changes the output unless nothing else draws in between, in the same order.
+cold, skipped: 1 more (0.000s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

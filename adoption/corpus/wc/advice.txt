@@ -1,0 +1,7 @@
+flint advise: wc.py ran 0.028s: 0.009s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports pathlib): each function compiles on its own when library values stay out of it.
+1. wc.py:17 main(): 0.009s (100%)
+   why: line 19: sorted() of a Python value is not in Flint v0 [library-values]
+   fix: Library results reach the hot code. Convert them to plain types in the caller or a loop-free helper, and pass those in: the hot function should see only int, float, str, bool and lists, dicts, sets and tuples of them. For this program: pathlib: pass `str(p)` or the file's text, not the Path.
+cold, skipped: 1 more (0.000s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

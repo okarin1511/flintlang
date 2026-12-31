@@ -1,0 +1,11 @@
+{
+ "task": "queens",
+ "model": "sonnet",
+ "advice": [
+  "nested-function"
+ ],
+ "whole": "nested-function",
+ "cost": 0.0578,
+ "turns": 3,
+ "wall": 9.5
+}

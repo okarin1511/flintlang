@@ -1,0 +1,11 @@
+{
+ "task": "links",
+ "model": "sonnet",
+ "advice": [
+  "module-loop"
+ ],
+ "whole": null,
+ "cost": 0.063,
+ "turns": 4,
+ "wall": 10.9
+}

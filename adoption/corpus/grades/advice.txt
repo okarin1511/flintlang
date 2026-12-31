@@ -1,0 +1,7 @@
+flint advise: grades_report.py ran 0.791s: 0.037s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports csv, pathlib): each function compiles on its own when library values stay out of it.
+1. grades_report.py:24 main(): 0.036s (98%)
+   why: line 26: a Python value meets a Flint str [library-values]
+   fix: Library results reach the hot code. Convert them to plain types in the caller or a loop-free helper, and pass those in: the hot function should see only int, float, str, bool and lists, dicts, sets and tuples of them. For this program: csv rows: `rows = [list(r) for r in csv.reader(f)]` (list[list[str]]) before the loop; DictReader rows: `[dict(r) for r in reader]`; pathlib: pass `str(p)` or the file's text, not the Path.
+cold, skipped: 1 more (0.001s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

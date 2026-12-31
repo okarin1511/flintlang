@@ -1,0 +1,10 @@
+flint advise: diskusage.py ran 0.988s: 0.018s in loop-bearing code that stayed in CPython, 0.000s in native code (the rest: startup, compiling, libraries).
+program: hybrid (imports argparse, os): each function compiles on its own when library values stay out of it.
+1. diskusage.py:22 scan.walk(): 0.009s (51%)
+   why: nested functions are not compiled in hybrid mode [nested-function]
+   fix: Lift the nested def to module level and pass the variables it reads from the enclosing function as extra arguments; if it rebinds them (nonlocal), return the new values and assign them at the call site.
+2. diskusage.py:53 main(): 0.009s (48%)
+   why: line 56: name int is not defined [builtin-as-value]
+   fix: A builtin type is used as a value (argparse `type=float`, `defaultdict(list)` with another factory, ...). Move that setup (argument parsing, building the structure) into a loop-free function, and pass its results to a separate function that holds the loop.
+cold, skipped: 2 more (0.000s together).
+Apply the fixes to these spots only, keep the output byte-identical (run before and after and compare), then rerun `flint advise` to check.

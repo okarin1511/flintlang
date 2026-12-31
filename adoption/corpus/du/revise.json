@@ -1,0 +1,12 @@
+{
+ "task": "du",
+ "model": "sonnet",
+ "advice": [
+  "nested-function",
+  "builtin-as-value"
+ ],
+ "whole": null,
+ "cost": 0.0703,
+ "turns": 3,
+ "wall": 12.1
+}

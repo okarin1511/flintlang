@@ -1,0 +1,11 @@
+{
+ "task": "dice",
+ "model": "sonnet",
+ "advice": [
+  "module-loop"
+ ],
+ "whole": null,
+ "cost": 0.0651,
+ "turns": 4,
+ "wall": 10.1
+}

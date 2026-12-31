@@ -1,0 +1,12 @@
+{
+ "task": "tour",
+ "model": "sonnet",
+ "advice": [
+  "ndarray-arg",
+  "ndarray-arg"
+ ],
+ "whole": null,
+ "cost": 0.0908,
+ "turns": 4,
+ "wall": 44.3
+}

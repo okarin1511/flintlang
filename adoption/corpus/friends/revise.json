@@ -1,0 +1,11 @@
+{
+ "task": "friends",
+ "model": "sonnet",
+ "advice": [
+  "module-loop"
+ ],
+ "whole": null,
+ "cost": 0.064,
+ "turns": 3,
+ "wall": 9.7
+}

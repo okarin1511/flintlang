@@ -1,0 +1,12 @@
+{
+ "task": "library",
+ "model": "sonnet",
+ "advice": [
+  "module-loop"
+ ],
+ "whole": null,
+ "cost": 0,
+ "turns": null,
+ "wall": 22.2,
+ "cost_unknown": "no result from claude -p (capped at $0.3 by --max-budget-usd)"
+}
