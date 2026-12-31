@@ -397,7 +397,8 @@ class Hybrid:
         self.report = {}
         self.cwd = os.getcwd()   # what reported paths are relative to, even if the program changes directory
         self.where = {}          # (name, sig) -> [line, column] of what kept that call in Python, when known
-        self.py_time = {}        # function name -> seconds its calls spent in Python (TIMED only)
+        self.py_time = {}        # function name -> seconds its calls spent in its own Python code (TIMED only)
+        self.inner = 0.0         # seconds of the timed calls made inside the current one (TIMED only)
         self.decisions = Decisions(path)
         self.deps = {}
         self.outlining = False   # flint run: functions that stay in Python get their loops outlined
@@ -615,16 +616,21 @@ class Hybrid:
             return hybrid.python_impl(name, orig) if hybrid.outlining else orig
 
         def timed(args, kw):
-            """The Python version, timed for the report (a recursive call counts in its outermost one)."""
+            """The Python version, timed for the report: its own time, without the time of the other wrapped
+            functions and the native code it calls (a recursive call counts in its outermost one)."""
             if depth[0]:
                 return py()(*args, **kw)
             depth[0] = 1
-            t = perf_counter()
+            outer, hybrid.inner = hybrid.inner, 0.0
+            nat, t = hybrid.native_time, perf_counter()
             try:
                 return py()(*args, **kw)
             finally:
+                took = perf_counter() - t
                 depth[0] = 0
-                hybrid.py_time[name] = hybrid.py_time.get(name, 0.0) + perf_counter() - t
+                own = took - hybrid.inner - (hybrid.native_time - nat)
+                hybrid.py_time[name] = hybrid.py_time.get(name, 0.0) + max(own, 0.0)
+                hybrid.inner = outer + took
 
         def call(*args, **kw):
             if name in hybrid.retired or kw:
