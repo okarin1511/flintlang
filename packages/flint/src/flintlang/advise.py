@@ -6,9 +6,9 @@ The program runs in hybrid mode under cProfile, with its own stdin, stdout, args
 each piece of loop-bearing code that stayed in CPython (a top-level function, a loop outlined from one, a class
 method, a nested function, the module body) is ranked by the time spent in its own Python code (with the
 builtins and loop-free helpers it calls, but not native code or library code reached through other loops).
-The cold ones are skipped. For each hot one: where it is, the exact reason Flint gave, and a rewrite recipe
-from reasons.py, keyed by the code of that reason. The advice goes to stderr (or FILE), as text, or as one JSON object with
---json, so it is meant for an agent to act on.
+The cold ones are skipped. For each hot one: where it is, the exact reason Flint gave, its code and the rewrite
+recipe for it, from reasons.py. The advice goes to stderr (or FILE): as text on a terminal (or FLINT_FORMAT=text),
+else as JSON lines (see reasons.py), or as one JSON object with --json.
 
 Every recipe keeps the program's output identical. Where a rewrite could change it, the recipe says when it
 is safe, or says to leave the code alone.
@@ -74,7 +74,8 @@ def units(tree):
     fdefs = (ast.FunctionDef, ast.AsyncFunctionDef)
 
     def add(node, kind, name, why=None):
-        out[(node.name, first_line(node))] = {"kind": kind, "name": name, "line": node.lineno, "why": why,
+        out[(node.name, first_line(node))] = {"kind": kind, "name": name, "line": node.lineno,
+                                              "col": node.col_offset + 1, "why": why,
                                               "decorated": bool(node.decorator_list)}
     for s in tree.body:
         if isinstance(s, ast.ClassDef):
@@ -90,7 +91,7 @@ def units(tree):
     loop_lines = [s.lineno for s in tree.body if not isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef,
                                                                     ast.Import, ast.ImportFrom)) and has_loop(s)]
     if loop_lines:
-        out[("<module>", 0)] = {"kind": "module", "name": "module level", "line": loop_lines[0],
+        out[("<module>", 0)] = {"kind": "module", "name": "module level", "line": loop_lines[0], "col": 1,
                                 "why": "a module-level loop that cannot be moved out of the module body"}
     return out
 
@@ -128,13 +129,14 @@ def attribute(stats, path, unit_of):
 
 
 def collect(h, path, tree, stats, libraries=()):
-    """The ranked items: [{location, unit, kind, seconds, share, reasons: [{reason, code, fix}]}]. A share is
-    of the time the program's own code took: in CPython plus in native code, leaving out compiling."""
+    """The ranked items: [{location, unit, fn, kind, seconds, share, reasons: [{reason, code, fix, at}]}]. A share is
+    of the time the program's own code took: in CPython plus in native code, leaving out compiling. `fn` names the
+    code as the JSON lines do: `f`, `C.m`, `f.g`, `f:L12` (a loop at line 12 of f), `<module>`."""
     us = units(tree)
     rel = os.path.relpath(path) if not os.path.relpath(path).startswith("..") else path
     by_fn = {}
     for (name, sig), how in h.report.items():
-        by_fn.setdefault(name, []).append(how)
+        by_fn.setdefault(name, []).append((how, h.location(name, sig)))
 
     def unit_of(fn):
         if os.path.abspath(fn[0]) != path:
@@ -152,29 +154,34 @@ def collect(h, path, tree, stats, libraries=()):
             parent, line = h.loops[u[1]]
             hows = by_fn.get(u[1], [])
             label = f"{'module level' if parent == '<module>' else parent + '()'}: loop at line {line}"
-            item = {"location": f"{rel}:{line}", "line": line, "unit": label, "kind": "loop"}
+            item = {"location": f"{rel}:{line}", "line": line, "unit": label, "fn": f"{parent}:L{line}", "kind": "loop"}
+            here = h.location(u[1])
         else:
             info = us[u[1]]
+            here = [info["line"], info["col"]]
             if info["kind"] == "function":
                 name = info["name"]
                 hows = by_fn.get(name, [])
                 if not hows:
-                    hows = [f"python: {name}() is decorated" if info["decorated"] else "python: called with keyword arguments"]
+                    hows = [(f"python: {name}() is decorated" if info["decorated"] else "python: called with keyword arguments",
+                             None)]
                 if info["why"]:
-                    hows = ["python: " + info["why"]]
+                    hows = [("python: " + info["why"], None)]
             else:
-                hows = ["python: " + info["why"]]
+                hows = [("python: " + info["why"], None)]
                 if info["kind"] == "module" and by_fn.get("<module>"):
                     hows = by_fn["<module>"] + hows
             label = info["name"] + ("()" if info["kind"] in ("function", "method", "nested") else "")
-            item = {"location": f"{rel}:{info['line']}", "line": info["line"], "unit": label, "kind": info["kind"]}
+            item = {"location": f"{rel}:{info['line']}", "line": info["line"], "unit": label,
+                    "fn": "<module>" if info["kind"] == "module" else info["name"], "kind": info["kind"]}
         found, seen = [], set()
-        for how in hows:
+        for how, where in hows:
             if how == "native" or bare(how) in seen:
                 continue
             seen.add(bare(how))
             code, fix = recipe(how, libraries)
-            found.append({"reason": re.sub(r"^python: ", "", how), "code": code, "fix": fix})
+            found.append({"reason": re.sub(r"^python: ", "", how), "code": code, "fix": fix,
+                          "at": reasons.at(path, *(where or here or []), start=h.cwd)})
         if not found:
             continue  # it ran natively; what Python time it shows is the timing of its trial calls
         item.update(seconds=s, reasons=found)
@@ -197,7 +204,7 @@ def whole_program(path, tree):
     try:
         cpp = compiler.to_cpp(path)
     except compiler.FlintError as e:
-        out = {"status": "hybrid", "why": f"line {e.line}: {e.msg}", "libraries": libs}
+        out = {"status": "hybrid", "why": f"line {e.line}: {e.msg}", "libraries": libs, "at": reasons.at(path, e.line, e.col)}
         if not libs:  # nothing else keeps it in CPython: this one fix could make the whole program native
             out["code"], out["fix"] = recipe(e.msg)
         return out
@@ -236,6 +243,26 @@ def text_report(r):
         out.append("Apply the fixes to these spots only, keep the output byte-identical (run before and after and "
                    "compare), then rerun `flint advise` to check.")
     return "\n".join(out) + "\n"
+
+
+def json_lines(r):
+    """The advice as JSON lines (see reasons.py): a summary, then the one fix that would make the whole program
+    native (when there is one), then each reason that keeps hot code in CPython, hottest first."""
+    w = r["whole"]
+    head = {"flint": "advise", "prog": r["program"], "s": round(r["wall_s"], 3), "py": round(r["python_s"], 3),
+            "nat": round(r["native_s"], 3), "whole": w["status"]}
+    if w.get("libraries"):
+        head["libs"] = w["libraries"]
+    if r["cold"]:
+        head["cold"] = r["cold"]
+    out = [head]
+    if w.get("fix"):
+        out.append(reasons.record("whole", w["why"], at=w.get("at"), fix=w["fix"]))
+    for it in r["items"]:
+        for x in it["reasons"]:
+            out.append(reasons.record("hot", x["reason"], at=x["at"], fn=it["fn"], s=round(it["seconds"], 3),
+                                      pct=round(100 * it["share"]), fix=x["fix"]))
+    return "".join(reasons.line(d) for d in out)
 
 
 def parse(argv):
@@ -302,7 +329,8 @@ def main(argv):
                       "cold": len(cold), "cold_s": round(sum(x["seconds"] for x in cold), 4)}
             if whole["status"] == "native":
                 report["items"], report["cold"], report["cold_s"] = [], 0, 0.0
-            text = json.dumps(report) + "\n" if opts["json"] else text_report(report)
+            text = json.dumps(report) + "\n" if opts["json"] else json_lines(report) if reasons.machine() \
+                else text_report(report)
             if opts["out"]:
                 with open(opts["out"], "w") as f:
                     f.write(text)

@@ -1,5 +1,6 @@
 """`flint advise`: the program runs as under python3, and the advice names each hot spot that stayed in CPython."""
 import json
+import os
 import re
 import subprocess
 import sys
@@ -71,7 +72,7 @@ def test_advice_ranks_the_hot_code_that_stayed_in_cpython(tmp_path):
 def test_text_advice_goes_to_stderr(tmp_path):
     (tmp_path / "prog.py").write_text(PROGRAM)
     got = subprocess.run([sys.executable, "-m", "flintlang", "advise", "prog.py"], capture_output=True, text=True,
-                         cwd=tmp_path, timeout=300)
+                         cwd=tmp_path, timeout=300, env={**os.environ, "FLINT_FORMAT": "text"})
     assert got.returncode == 0
     assert re.search(r"^1\. prog\.py:\d+ ", got.stderr, re.M)
     assert "fix: Move the module-level code" in got.stderr
