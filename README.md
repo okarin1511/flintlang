@@ -78,6 +78,10 @@ rouge_flint.patch()   # every rouge_score RougeScorer, including Hugging Face ev
 - **Python is what AI agents write best.** In our benchmark of Claude writing six CPU-heavy tasks in
   each language, it used fewer output tokens writing Flint than writing Python (367 vs 438 median), and
   the result ran within **1.7x of the fastest language**. Plain Python was **12.9x** behind.
+- **It tells the agent what to rewrite.** `flint advise` names the hot code that stayed in CPython and
+  how to change it without changing the output. One pass of that on 57 programs Claude wrote took
+  natively compiled functions from 11% to 27% and the geomean speedup from 1.14x to 1.37x, every
+  output unchanged ([scoreboard](adoption/SCOREBOARD.md#the-agent-loop-flint-advise-then-one-revision)).
 - **Nothing to rewrite.** Flint reads Python with Python's own parser and infers the types from how
   values are used. A Flint program is a Python program.
 - **Nothing breaks.** Classes, exceptions, numpy and every other library keep running in CPython.
