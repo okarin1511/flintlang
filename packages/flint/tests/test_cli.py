@@ -288,25 +288,30 @@ def test_rejected_function_is_not_rebuilt_every_run(tmp_path):
 
 
 def test_compiler_that_cannot_write_temp_files_is_not_remembered(tmp_path):
-    # clang failing for its own reasons (here an unwritable TMPDIR) has not judged the code: the program
-    # runs in Python and nothing is cached, so a later run with a good TMPDIR compiles natively.
-    bad = tmp_path / "ro"
-    bad.mkdir()
-    bad.chmod(0o555)
+    # A C++ compiler failing for its own reasons (here it can't write its temp files) has not judged the
+    # code: the program runs in Python and nothing is cached, so a later run with a working compiler
+    # compiles natively. A stand-in compiler fails the way clang does with an unwritable TMPDIR; g++
+    # quietly falls back to /tmp, so an unwritable TMPDIR alone can't make it fail.
+    broken = tmp_path / "broken-cxx"
+    broken.write_text("#!/bin/sh\necho 'error: unable to make temporary file: Permission denied' >&2\nexit 1\n")
+    broken.chmod(0o755)
     whole = tmp_path / "whole.py"
     whole.write_text("t = 0\nfor i in range(10):\n    t += i\nprint(t)\n")
     part = tmp_path / "part.py"  # json keeps it hybrid; f() alone compiles
     part.write_text("import json\n\n\ndef f(n):\n    t = 0\n    for i in range(n):\n        t += i\n    return t\n\n\n"
                     "print(f(json.loads('10')))\n")
     cache = tmp_path / "cache"
-    for tmpdir in (str(bad), str(tmp_path)):
-        out = tmp_path / f"report-{os.path.basename(tmpdir)}.jsonl"
-        env = {**os.environ, "TMPDIR": tmpdir, "FLINT_CACHE": str(cache), "FLINT_REPORT_JSON": str(out)}
+    for round_, cxx in (("broken", str(broken)), ("good", None)):
+        out = tmp_path / f"report-{round_}.jsonl"
+        env = {**os.environ, "FLINT_CACHE": str(cache), "FLINT_REPORT_JSON": str(out)}
+        env.pop("FLINT_CXX", None)
+        if cxx:
+            env["FLINT_CXX"] = cxx
         for p in (whole, part):
             got = subprocess.run([sys.executable, "-m", "flintlang", "run", str(p)], capture_output=True, text=True,
                                  env=env)
             assert got.returncode == 0 and got.stdout == "45\n", got.stderr
-        if tmpdir == str(bad):
+        if round_ == "broken":
             assert not list(cache.glob("*.unsupported"))
             memos = [m.read_text() for m in cache.glob("run-*")]  # only part.py's: it imports json
             assert len(memos) == 1 and "internal error" not in memos[0], memos
