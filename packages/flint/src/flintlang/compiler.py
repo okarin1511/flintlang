@@ -3922,6 +3922,16 @@ class Compiler:
                     return code if isinstance(op, ast.Eq) else f"(!{code})"
         return f"({a} {ops[type(op)]} {b})"
 
+    def spec_check(self, node, tv):
+        """A format spec goes to the value's __format__. Numbers and str have their own; lists, tuples, dicts,
+        sets, deques, bytes and exceptions raise TypeError natively (fmt in flint.h). An iterator's or a file's
+        type name depends on where it came from, so those run in CPython, like objects."""
+        k = kind(tv) or ""
+        if k.startswith("obj:"):
+            raise FlintError(node, "a format spec on an object is not in Flint v0")
+        if k in ("iter", "file", "fileb"):
+            raise FlintError(node, f"a format spec on {'an iterator' if k == 'iter' else 'a file'} is not in Flint v0")
+
     def g_fstring(self, values):
         parts = []
         for v in values:
@@ -3935,9 +3945,10 @@ class Compiler:
                 spec = ""
                 if v.format_spec is not None:
                     spec = "".join(p.value for p in v.format_spec.values)
-                if spec and v.conversion == -1 and self.has_obj(self.t(v.value)) and \
-                        (kind(self.t(v.value)) or "").startswith("obj:"):
-                    raise FlintError(v, "a format spec on an object is not in Flint v0")
+                if spec and v.conversion == -1:
+                    self.spec_check(v, self.t(v.value))
+                elif spec and v.conversion != ord("r"):  # !s: the spec formats str(x)
+                    x = f"to_str({x})"
                 if spec:
                     parts.append(f'fmt(_s, {x}, "{spec_lit(spec)}");')
                 else:
@@ -4568,8 +4579,8 @@ class Compiler:
                 else:
                     node = kw[name]
                 x = self.g(node)
-                if spec and (kind(self.t(node)) or "").startswith("obj:"):
-                    raise FlintError(n, "a format spec on an object is not in Flint v0")
+                if spec:
+                    self.spec_check(n, self.t(node))
                 self.printable(n, self.t(node))
                 parts.append(f'fmt(_s, {x}, "{spec_lit(spec)}");' if spec else f"put(_s, {x});")
                 i = j + 1
