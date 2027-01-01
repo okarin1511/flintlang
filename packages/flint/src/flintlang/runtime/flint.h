@@ -15,6 +15,7 @@
 #include <functional>
 #include <initializer_list>
 #include <numeric>
+#include <memory>
 #include <optional>
 #include <string>
 #include <tuple>
@@ -105,21 +106,133 @@ inline void flush_out() {
 }
 inline void maybe_flush() { if (g_out.size() > g_flush_at) flush_out(); }
 
+// The CPython minor version whose behaviour the program matches (messages that changed between
+// versions); the generated program sets it first thing.
+inline int g_py_minor = 13;
+
 // A Python exception raised by native code: its type's name, str() of it, and the repr of the argument
 // it was raised with (empty for errors Flint raises itself, whose argument is their message, or a
 // KeyError's key). It unwinds like Python's exception: `except` catches it, `finally` runs, and at
 // the top the program prints it as Python does and exits; an extension raises it in Python.
-struct FlintRaise { const char* kind; std::string msg; std::string rep; };
+//
+// Its traceback is kept as Python keeps one, at no cost until something raises: every place in the
+// generated code that can raise is a site (a line, a function, and the source lines and carets Python
+// would print for it, rendered when the program is compiled). While an exception unwinds, the innermost
+// site of each frame on its way appends itself to g_tb, through a TbMark's destructor. A frame is told
+// apart from the next by the address of a local of its own (its token). A new exception starts a new
+// traceback; one raised while another is handled keeps that one as its context, as Python's does.
+struct FlintRaise;
+std::shared_ptr<FlintRaise> tb_begin();
+struct FlintRaise {
+  const char* kind; std::string msg; std::string rep;
+  std::shared_ptr<FlintRaise> ctx = tb_begin();  // the exception being handled when this one was made
+  std::vector<int> tb{};                         // its traceback once caught, innermost frame first
+  const void* tok = nullptr;                     // the token of the frame of its innermost entry
+};
+inline std::vector<int> g_tb;           // the traceback of the exception unwinding now
+inline const void* g_tb_tok = nullptr;  // the frame of g_tb's last entry
+inline std::vector<const FlintRaise*> g_handling;  // the exceptions whose except or finally blocks are running
+inline std::shared_ptr<FlintRaise> tb_begin() {
+  g_tb.clear();
+  g_tb_tok = nullptr;
+  return g_handling.empty() ? nullptr : std::make_shared<FlintRaise>(*g_handling.back());
+}
+__attribute__((cold, noinline)) inline void tb_at(int site, const void* tok) {
+  if (tok != g_tb_tok) { g_tb.push_back(site); g_tb_tok = tok; }
+}
+// `TbMark{site, &token}.pass(expr)`: if expr raises, the mark is destroyed still armed and the site joins
+// the traceback. A statement is guarded the same way by a named mark that is disarmed after it.
+struct TbMark {
+  int site; const void* tok; bool on = true;
+  template <class T> __attribute__((always_inline)) decltype(auto) pass(T&& x) {
+    on = false;
+    if constexpr (std::is_lvalue_reference_v<T>) return static_cast<T>(x);
+    else return std::remove_cv_t<std::remove_reference_t<T>>(std::move(x));
+  }
+  __attribute__((always_inline)) ~TbMark() { if (on) tb_at(site, tok); }
+};
+// An except or finally block: the exception it handles keeps its traceback, and is the context of any
+// exception raised while the block runs.
+__attribute__((cold, noinline)) inline void tb_catch(FlintRaise& e) { e.tb = std::move(g_tb); e.tok = g_tb_tok; g_tb.clear(); }
+__attribute__((cold, noinline)) inline void tb_restore(const FlintRaise& e) { g_tb = e.tb; g_tb_tok = e.tok; }
+struct TbHandling {
+  explicit TbHandling(const FlintRaise* e) : on(e != nullptr) { if (on) g_handling.push_back(e); }
+  ~TbHandling() { if (on) g_handling.pop_back(); }
+  bool on;
+};
 [[noreturn]] __attribute__((cold, noinline)) inline void die(const char* kind, const char* msg) { throw FlintRaise{kind, msg, ""}; }
 [[noreturn]] __attribute__((cold, noinline)) inline void die(const char* kind, const std::string& msg) { throw FlintRaise{kind, msg, ""}; }
+// A raise in the generated code that is its own site (a dict changing size while a loop goes over it).
+[[noreturn]] __attribute__((cold, noinline)) inline void die_at(int site, const void* tok, const char* kind, const char* msg) {
+  FlintRaise e{kind, msg, ""};
+  tb_at(site, tok);
+  throw e;
+}
 // sys.exit(): SystemExit, which only `except BaseException` (or a bare except) catches
 [[noreturn]] inline void sys_exit(i64 code = 0) { throw FlintRaise{"SystemExit", std::to_string(code), std::to_string(code)}; }
 #ifdef FLINT_EXT
 [[noreturn]] __attribute__((cold, noinline)) inline void beyond_native(const char* why) { throw FlintRaise{"FlintFallback", why, ""}; }
 #else
-// An exception nothing caught: Python prints its last traceback line, `Type: message` (the type alone
-// when the message is empty), and exits with 1; SystemExit exits with its code, or prints its text.
-inline int uncaught(const FlintRaise& e) {
+// The sites of the program (the generated code defines them): the line and function Python names for each,
+// and what Python prints for it after `  File "`: the rest of that line with \x01 where the script's path
+// goes, then the source lines and carets. `color` is the same as Python 3.13 prints it on a terminal.
+struct TbSite { int line; const char* name; const char* text; const char* color; };
+extern const TbSite tb_sites[];
+extern const char* const tb_file_default;  // the script's absolute path, built into a `flint build` binary
+// The script's path as python3 shows it: `flint run` passes it in FLINT_RERUN ("<python>\n<script>\n...").
+inline std::string tb_file() {
+  const char* spec = getenv("FLINT_RERUN");
+  const char* a = spec ? strchr(spec, '\n') : nullptr;
+  if (a) { const char* b = strchr(a + 1, '\n'); return b ? std::string(a + 1, b) : std::string(a + 1); }
+  return tb_file_default ? tb_file_default : "<unknown>";
+}
+// Python 3.13's _colorize.can_colorize() for stderr.
+inline bool tb_colorize() {
+  if (g_py_minor < 13) return false;
+  const char* pc = getenv("PYTHON_COLORS");
+  if (pc && !strcmp(pc, "0")) return false;
+  if (pc && !strcmp(pc, "1")) return true;
+  const char* v = getenv("NO_COLOR");
+  if (v && *v) return false;
+  v = getenv("FORCE_COLOR");
+  if (v && *v) return true;
+  v = getenv("TERM");
+  if (v && !strcmp(v, "dumb")) return false;
+  return isatty(2);
+}
+// traceback.TracebackException.format(): the context chain first, then this exception's frames,
+// outermost first, with a run of more than 3 identical frames shortened as Python shortens it.
+inline void tb_format(std::string& o, const FlintRaise& e, const std::string& file, bool color) {
+  if (e.ctx) {
+    tb_format(o, *e.ctx, file, color);
+    o += "\nDuring handling of the above exception, another exception occurred:\n\n";
+  }
+  if (!e.tb.empty()) {
+    o += "Traceback (most recent call last):\n";
+    const TbSite* last = nullptr;
+    int count = 0;
+    auto repeated = [&]() {
+      if (count > 3) o += "  [Previous line repeated " + std::to_string(count - 3) + " more time" + (count - 3 > 1 ? "s" : "") + "]\n";
+    };
+    for (size_t i = e.tb.size(); i-- > 0;) {
+      const TbSite& t = tb_sites[e.tb[i]];
+      if (!last || last->line != t.line || strcmp(last->name, t.name)) { repeated(); last = &t; count = 0; }
+      if (++count > 3) continue;
+      o += "  File ";
+      for (const char* c = color && t.color ? t.color : t.text; *c; c++) {
+        if (*c == '\x01') o += file; else o += *c;
+      }
+    }
+    repeated();
+  }
+  const char* k = e.kind;
+  if (color) o += e.msg.empty() ? std::string("\x1b[1;35m") + k + "\x1b[0m\n"
+                                : std::string("\x1b[1;35m") + k + "\x1b[0m: \x1b[35m" + e.msg + "\x1b[0m\n";
+  else o += e.msg.empty() ? std::string(k) + "\n" : std::string(k) + ": " + e.msg + "\n";
+}
+// An exception nothing caught: Python prints its traceback and exits with 1; SystemExit exits with its
+// code, or prints its text.
+inline int uncaught(FlintRaise& e) {
   flush_out();
   if (!strcmp(e.kind, "SystemExit")) {
     bool num = !e.rep.empty() && (isdigit((unsigned char)e.rep[0]) || e.rep[0] == '-');
@@ -127,8 +240,10 @@ inline int uncaught(const FlintRaise& e) {
     if (!e.msg.empty()) fprintf(stderr, "%s\n", e.msg.c_str());
     return e.rep.empty() ? 0 : 1;
   }
-  if (!e.msg.empty()) fprintf(stderr, "%s: %s\n", e.kind, e.msg.c_str());
-  else fprintf(stderr, "%s\n", e.kind);
+  tb_catch(e);
+  std::string o;
+  tb_format(o, e, tb_file(), tb_colorize());
+  fwrite(o.data(), 1, o.size(), stderr);
   return 1;
 }
 void rerun_in_python(const char* why);
@@ -143,9 +258,6 @@ void rerun_in_python(const char* why);
 }
 #endif
 
-// The CPython minor version whose behaviour the program matches (messages that changed between
-// versions); the generated program sets it first thing.
-inline int g_py_minor = 13;
 [[noreturn]] inline void empty_arg(const char* fn) {
   std::string m = std::string(fn) + (g_py_minor >= 12 ? "() iterable argument is empty" : "() arg is an empty sequence");
   die("ValueError", m.c_str());
