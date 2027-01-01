@@ -244,6 +244,7 @@ def test_loops_of_functions_that_stay_in_python_are_outlined(tmp_path):
     assert "loop at line 37" not in report
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in compilers are shell scripts")
 def test_backend_failure_runs_in_python(tmp_path):
     # If clang rejects the generated C++ (a Flint bug), `flint run` still prints what python3 prints.
     cxx = tmp_path / "cxx"
@@ -261,6 +262,7 @@ def test_backend_failure_runs_in_python(tmp_path):
     assert b.returncode == 2 and "rejected" in b.stderr
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in compilers are shell scripts")
 def test_rejected_function_is_not_rebuilt_every_run(tmp_path):
     # A function the C++ backend rejects (a Flint bug) runs in Python, and the next run remembers that
     # instead of compiling it again, with the reason in FLINT_REPORT_JSON. (json keeps the program hybrid.)
@@ -287,6 +289,7 @@ def test_rejected_function_is_not_rebuilt_every_run(tmp_path):
         assert how["f"].startswith("python: internal error: RuntimeError: C++ backend rejected")
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in compilers are shell scripts")
 def test_compiler_that_cannot_write_temp_files_is_not_remembered(tmp_path):
     # A C++ compiler failing for its own reasons (here it can't write its temp files) has not judged the
     # code: the program runs in Python and nothing is cached, so a later run with a working compiler
@@ -373,7 +376,7 @@ def test_unrunnable_paths_fail_like_python(tmp_path):
     (tmp_path / "pkg").mkdir()
     (tmp_path / "pkg" / "__main__.py").write_text("print('run as a directory')\n")
     paths = ["nope.py", "adir", "bin.py", "pkg"]
-    if os.geteuid() != 0:  # root can read anything
+    if sys.platform != "win32" and os.geteuid() != 0:  # root can read anything; Windows has no mode 0
         (tmp_path / "locked.py").write_text("print(1)\n")
         (tmp_path / "locked.py").chmod(0)
         paths.append("locked.py")
