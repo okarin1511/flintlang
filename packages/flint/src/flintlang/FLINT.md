@@ -48,6 +48,18 @@ sets, user exception classes, `return`/`break`/`continue` inside `try ... finall
 nested functions, passing functions as values, `*args`/`**kwargs`, `None` values (`return` with no
 value is fine), arbitrary-precision ints.
 
+## Tracebacks
+An uncaught exception in native code prints python3's traceback: every frame with its source line
+and carets, `During handling of the above exception` chains, repeated frames shortened, the colors
+Python 3.13 uses on a terminal, and exit code 1. The running Python's `traceback` module renders each
+frame when the program is compiled. What still differs:
+- In hybrid mode a function that ran natively has no frame of its own. The traceback stops at the
+  line that called it.
+- An augmented assignment to a subscript whose operator can also raise (`xs[i] //= d`, `/=`, `%=`,
+  `**=`, `<<=`, `>>=`): a division or shift error shows carets under `xs[i]`, where python3 shows none.
+- The source lines are the file as it was compiled. python3 reads the file again when it prints,
+  and a `flint build` binary shows the path the script had when it was built.
+
 ## Python libraries
 Any other import (`numpy`, `pandas`, `re`, `json`, ...) runs through CPython. Its values are Python
 objects: call them normally, and convert results to Flint values with `int()`, `float()` or `str()`.
