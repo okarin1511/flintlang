@@ -119,30 +119,33 @@ inline void (*g_out_hook)(const char*, size_t) = nullptr;
 // something only CPython can do exactly (an int past 64 bits) can start over in CPython unseen.
 inline bool g_committed = false;
 inline size_t g_flush_at = (size_t)1 << 16;  // `flint run` raises this so that a rerun stays possible
+#if defined(_WIN32) && !defined(FLINT_EXT)
+// A native binary's stdout is in binary mode on Windows, so that sys.stdout.buffer.write() writes its bytes
+// unchanged; text gets Python's "\n" -> "\r\n" on the way out. These spans of g_out came from write().
+inline std::vector<std::pair<size_t, size_t>> g_out_raw;
+inline void write_stdout() {
+  std::string t;
+  t.reserve(g_out.size() + g_out.size() / 16);
+  size_t r = 0;
+  for (size_t i = 0; i < g_out.size(); i++) {
+    while (r < g_out_raw.size() && g_out_raw[r].second <= i) r++;
+    if (g_out[i] == '\n' && !(r < g_out_raw.size() && g_out_raw[r].first <= i)) t += '\r';
+    t += g_out[i];
+  }
+  g_out_raw.clear();
+  fwrite(t.data(), 1, t.size(), stdout);
+}
+#else
+inline void write_stdout() { fwrite(g_out.data(), 1, g_out.size(), stdout); }
+#endif
 inline void flush_out() {
   if (g_out.empty()) { if (!g_out_hook) fflush(stdout); return; }
   g_committed = true;
   if (g_out_hook) g_out_hook(g_out.data(), g_out.size());
-  else { fwrite(g_out.data(), 1, g_out.size(), stdout); fflush(stdout); }
+  else { write_stdout(); fflush(stdout); }
   g_out.clear();
 }
 inline void maybe_flush() { if (g_out.size() > g_flush_at) flush_out(); }
-// Text written to stdout from g_out[from] on. On Windows a native binary's stdout is in binary mode
-// (so sys.stdout.buffer writes bytes unchanged) and text gets Python's "\n" -> "\r\n" here.
-inline void out_text(std::string& o, size_t from) {
-#if defined(_WIN32) && !defined(FLINT_EXT)
-  size_t n = 0;
-  for (size_t i = from; i < o.size(); i++) n += o[i] == '\n';
-  if (!n) return;
-  o.resize(o.size() + n);
-  for (size_t i = o.size() - n, j = o.size(); i-- > from;) {
-    o[--j] = o[i];
-    if (o[i] == '\n') o[--j] = '\r';
-  }
-#else
-  (void)o; (void)from;
-#endif
-}
 
 // A Python exception raised by native code: its type's name, str() of it, and the repr of the argument
 // it was raised with (empty for errors Flint raises itself, whose argument is their message, or a
@@ -1605,17 +1608,21 @@ template <class T> void put(std::string& o, const Deque<T>& q) {
 template <class... A> void pr(Str sep, Str end, bool err, const A&... a) {
   std::string tmp;
   std::string& o = err ? tmp : g_out;
-  size_t from = o.size();
   bool first = true;
   auto one = [&](const auto& x) { if (!first) put(o, sep); first = false; put(o, x); };
   (one(a), ...);
   put(o, end);
-  if (!err) out_text(o, from);  // stderr stays in text mode: the C runtime adds its \r
   if (err) { flush_out(); g_committed = true; fwrite(tmp.data(), 1, tmp.size(), stderr); }
   else maybe_flush();
 }
-inline void out_write(Str s) { size_t from = g_out.size(); put(g_out, s); out_text(g_out, from); maybe_flush(); }
-inline void out_write(Bytes s) { g_out.append(s.p, (size_t)s.n); maybe_flush(); }  // sys.stdout.buffer.write
+inline void out_write(Str s) { put(g_out, s); maybe_flush(); }
+inline void out_write(Bytes s) {  // sys.stdout.buffer.write
+#if defined(_WIN32) && !defined(FLINT_EXT)
+  g_out_raw.push_back({g_out.size(), g_out.size() + (size_t)s.n});
+#endif
+  g_out.append(s.p, (size_t)s.n);
+  maybe_flush();
+}
 
 template <class T> Str to_str(const T& x) { std::string o; put(o, x); return mkstr(o); }
 inline Str to_str(Str s) { return s; }

@@ -102,7 +102,10 @@ def windows_flags(kind, cxx=None):
         return []
     cxx = cxx or CXX
     msvc = windows_target(cxx) == "msvc"
-    flags = ["-D_CRT_SECURE_NO_WARNINGS"] if msvc else ["-D__USE_MINGW_ANSI_STDIO=1"]
+    # A Visual Studio newer than the installed LLVM refuses that clang in its headers unless told
+    # not to; the C++20 that Flint uses is well within what both support.
+    flags = ["-D_CRT_SECURE_NO_WARNINGS", "-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"] if msvc \
+        else ["-D__USE_MINGW_ANSI_STDIO=1"]
     if kind == "pch":
         return flags
     if msvc:

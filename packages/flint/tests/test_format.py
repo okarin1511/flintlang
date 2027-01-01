@@ -5,6 +5,8 @@ import os
 import subprocess
 import sys
 
+import pytest
+
 PROGRAM = '''import sys
 import random
 
@@ -83,6 +85,7 @@ def test_text_when_asked(tmp_path):
     assert '{"flint":"' not in got.stderr.replace('{"flint" is not', "")
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="no pty module on Windows")
 def test_text_on_a_terminal(tmp_path):
     import pty
     (tmp_path / "prog.py").write_text("x = 1\ny = 'a' + x\n")
