@@ -15,6 +15,10 @@ native code. Do not micro-optimise: no `bytearray` tricks, no slice-assignment s
 - Functions are top-level `def`s. Parameter types are inferred from the calls.
 - Classes are top-level: a plain class whose `__init__` sets every attribute (attributes are the ones
   it sets), or a `@dataclass` with literal defaults. Each attribute holds one type for all instances.
+- A class may inherit from one class of the program defined before it. A subclass has its base's
+  attributes (its `__init__` sets them itself or calls `super().__init__(...)` as a statement), and
+  a variable holding several classes is typed by their nearest common base: only attributes and
+  methods that base has can be used on it (`isinstance` does not narrow the type).
 
 ## Available
 - Statements: `def`, `return`, `if/elif/else`, `for`/`while` (with `else`), `break`, `continue`,
@@ -22,7 +26,8 @@ native code. Do not micro-optimise: no `bytearray` tricks, no slice-assignment s
   `with open(path) as f:` (`read`, `readline`, `readlines`, `write`, iterate lines; modes `r`, `w`, `a`),
   `try`/`except E as e`/`else`/`finally` with builtin exceptions, `raise ValueError("...")`, bare `raise`.
 - Classes: methods, class constants, `__repr__`, `__str__`, `__lt__` (comparisons, sorting, heapq),
-  `@dataclass` (`from dataclasses import dataclass`), `is`, instances in lists and dict values.
+  `@dataclass` (`from dataclasses import dataclass`), `is`, instances in lists and dict values; single
+  inheritance with overriding, `super().method(...)` and `isinstance(obj, Cls)` (or a tuple of classes).
 - Types: `int`, `float`, `bool`, `str`, `list`, `dict`, `set`, `tuple`, `collections.deque`,
   `collections.defaultdict` (factory `int`/`float`/`str`/`list`/`set`), `collections.Counter`.
 - Expressions: arithmetic (`//` and `%` follow Python), comparisons (chained), `and/or/not`,
@@ -43,7 +48,8 @@ native code. Do not micro-optimise: no `bytearray` tricks, no slice-assignment s
   `sys.stdout.write`, `sys.exit`), `math`, `heapq`, `bisect`, `collections`, `string`. heapq keeps the same list layout as CPython's.
 
 ## Not available
-Inheritance, `@property`/`@staticmethod`, dunders other than the ones above, objects as dict keys or in
+Multiple inheritance, builtin base classes (`class L(list)`), metaclasses, `super(Cls, self)`,
+`type(obj)`, `@property`/`@staticmethod`, dunders other than the ones above, objects as dict keys or in
 sets, user exception classes, `return`/`break`/`continue` inside `try ... finally`, generators (`yield`),
 nested functions, passing functions as values, `*args`/`**kwargs`, `None` values (`return` with no
 value is fine), arbitrary-precision ints.

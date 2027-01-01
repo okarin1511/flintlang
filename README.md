@@ -248,8 +248,9 @@ against rouge-score's (`make bench-rouge`). Install with `pip install rouge-flin
   measures 57 of them and ranks what keeps the rest in CPython; `make scoreboard` re-measures it.
 - **macOS and Linux.** CI runs the full test suite on macOS with clang++ and on Ubuntu with both
   clang++ and g++. Windows is untested.
-- **The compiled subset is still small.** Plain classes, `@dataclass`, `__repr__`/`__str__`/`__lt__`,
-  try/except/else/finally and raising builtin exceptions compile natively; inheritance, properties,
+- **The compiled subset is still small.** Plain classes, `@dataclass`, single inheritance (overriding,
+  `super()`, `isinstance`), `__repr__`/`__str__`/`__lt__`, try/except/else/finally and raising builtin
+  exceptions compile natively; multiple inheritance, builtin base classes, metaclasses, properties,
   other dunders, user exception classes, generators and nested functions do not. Code that uses
   them runs in CPython: correct, but not faster. Loop outlining still compiles the loops around them.
 - **An uncaught exception in native code prints Python's last traceback line** (and exits with 1),

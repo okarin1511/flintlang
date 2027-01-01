@@ -17,6 +17,16 @@ same version. The rule behind most entries: every observable difference from CPy
 
 ### Added
 
+- Native single inheritance: a class may inherit from one class of the program defined before it,
+  with overriding, `super().method(...)` and `super().__init__(...)`, class constants a subclass
+  redefines, `isinstance` against native classes, and `__repr__`/`__str__`/`__lt__` (and a dataclass's
+  generated `__repr__`/`__eq__`) inherited as in Python. Lists, dicts and variables of base-class
+  objects call each object's own method. Multiple inheritance, builtin base classes, metaclasses and
+  other `super()` forms still run in CPython, with the new codes `F-MULTI-INHERIT`, `F-BUILTIN-BASE`,
+  `F-METACLASS` and `F-SUPER`. On `packages/flint/examples/classes/ecosystem.py 1000` (a predator-prey
+  simulation over six classes; Apple M4 Pro, Python 3.13, best of 5) `flint run` goes from 0.423s,
+  when the whole program stayed in CPython, to 0.044s; python3 takes 0.465s. `make fuzz` now
+  generates class hierarchies too.
 - `adoption/corpus.py revise` runs the agent loop over the scoreboard corpus: `flint advise` on each
   program, then one revision by `claude -p` (Sonnet) that must keep the output identical, measured
   against the original with `measure --variant revised`. On the 57 programs, loop-bearing functions

@@ -7,7 +7,7 @@ description: Use before running any Python you write, even a one-off calculation
 
 Flint is a compiler for Python. `flint run app.py` runs any Python program and prints exactly what
 `python3 app.py` prints; the functions and loops it can compile run as native code, and everything
-else (inheritance, generators, nested functions, library objects like `csv`, `re`, `json`, numpy)
+else (multiple inheritance, generators, nested functions, library objects like `csv`, `re`, `json`, numpy)
 stays in CPython. There is no downside beyond a second or two of compiling on the first run (cached).
 
 ## Write it native from the start
