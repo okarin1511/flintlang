@@ -30,7 +30,8 @@ jobs:
           .venv/Scripts/python.exe -m flintlang build smoke.py -o smoke && ls -la smoke*
           printf 'import json\n\ndef f(n):\n    t = 0\n    for i in range(n):\n        t += i\n    return t\n\nprint(f(json.loads("10")))\n' > hyb.py
           FLINT_REPORT=1 .venv/Scripts/python.exe -m flintlang run hyb.py; echo "exit $?"
-          printf 'print(2**70)\n' > big.py
+          FLINT_CACHE=devcache .venv/Scripts/python.exe -c "import flintlang.compiler as c; o = c.cxx_failed; c.cxx_failed = lambda r, s, w: (print(r.stderr[:6000]), o(r, s, w))[1]; from flintlang.hybrid import main; main(['hyb.py'])"
+          printf 'import sys\nx = len(sys.argv) + 2\nfor i in range(40):\n    x = x * 7\nprint(x)\n' > big.py
           .venv/Scripts/python.exe -m flintlang run big.py; echo "exit $?"
         env:
           FLINT_CXX: ${{ matrix.cxx }}
