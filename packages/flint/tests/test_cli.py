@@ -385,8 +385,23 @@ def test_unrunnable_paths_fail_like_python(tmp_path):
 
 
 CLASSES_IN_PYTHON = [
-    # inheritance, decorators on methods, attributes Python only creates on some paths or later
-    "class A:\n    def f(self):\n        return 1\n\n\nclass B(A):\n    pass\n\n\nprint(B().f())\n",
+    # inheritance Flint does not compile (several bases, a builtin base, a metaclass, super() forms, a subclass
+    # that leaves out its base's attributes or whose base's __init__ could read one not set yet), decorators on
+    # methods, attributes Python only creates on some paths or later
+    "class A:\n    pass\n\n\nclass B:\n    pass\n\n\nclass C(A, B):\n    pass\n\n\nprint(isinstance(C(), B))\n",
+    "class L(list):\n    pass\n\n\nx = L()\nx.append(1)\nprint(len(x))\n",
+    "class M(type):\n    pass\n\n\nclass A(metaclass=M):\n    pass\n\n\nprint(isinstance(A(), A))\n",
+    "class A:\n    def f(self):\n        return 1\n\n\nclass B(A):\n    def f(self):\n        return super(B, self).f() + 1\n\n\n"
+    "print(B().f())\n",
+    "class A:\n    def f(self):\n        return 1\n\n\nclass B(A):\n    def f(self):\n        g = lambda: super().f()\n"
+    "        return g()\n\n\nprint(B().f())\n",
+    "class A:\n    def __init__(self):\n        self.x = 1\n\n\nclass B(A):\n    def __init__(self):\n        self.y = 2\n\n\n"
+    "b = B()\nprint(b.y)\nprint(b.x)\n",
+    "class A:\n    def __init__(self):\n        self.x = 1\n        self.show()\n\n    def show(self):\n        print(self.x)\n\n\n"
+    "class B(A):\n    def __init__(self):\n        super().__init__()\n        self.y = 2\n\n    def show(self):\n"
+    "        print(self.y)\n\n\nB()\n",
+    "class A:\n    def __init__(self):\n        self.x = 1\n\n\nclass B(A):\n    def __init__(self):\n        self.y = 0\n\n\n"
+    "class C(B):\n    pass\n\n\nprint(C().x)\n",
     "class P:\n    def __init__(self):\n        self._x = 2\n\n    @property\n    def x(self):\n        return self._x\n\n\nprint(P().x)\n",
     "class P:\n    def __init__(self, a):\n        if a:\n            self.x = 1\n\n\np = P(True)\nprint(p.x)\n",
     "class P:\n    def __init__(self):\n        self.x = 1\n\n\np = P()\np.y = 2\nprint(p.x + p.y)\n",
@@ -443,6 +458,11 @@ def test_classes_flint_does_not_compile_run_in_python(tmp_path, src):
     "class P:\n    def __init__(self, v):\n        self.v = v\n\n\nprint(max([(1, P(1)), (1, P(2))])[0])\n",
     "class P:\n    def __init__(self, v):\n        self.v = v\n\n    def __lt__(self, o):\n        return self.v < o.v\n\n\n"
     "print(P(1) <= P(2))\n",
+    # objects of a hierarchy: the TypeError names each object's own class
+    "class A:\n    pass\n\n\nclass B(A):\n    pass\n\n\nclass C(A):\n    pass\n\n\nxs = [A(), B(), C()]\nprint('before')\n"
+    "print(xs[1] > xs[2])\n",
+    "class A:\n    pass\n\n\nclass B(A):\n    def __lt__(self, o):\n        return True\n\n\nxs = [B(), A()]\n"
+    "print(xs[0] < xs[1], xs[1] > xs[0])\nprint(xs[1] < xs[0])\n",
 ])
 def test_comparing_objects_python_cannot_order_fails_like_python(tmp_path, src):
     p = tmp_path / "prog.py"

@@ -187,6 +187,21 @@ REASONS = [
     R("F-CLASS-VALUE", r"is a class; ", "a class used as a value",
       "Create instances with `Cls(...)` where they are needed; pass a str or int to choose between classes.",
       "Point is a class; Flint v0 only creates instances of it with Point(...)"),
+    R("F-MULTI-INHERIT", r"multiple inheritance", "a class with more than one base",
+      "Leave the classes: only single inheritance compiles natively. Move the hot loop into a top-level function "
+      "over plain values (the fields it reads, as arguments) and call it from the method.",
+      "multiple inheritance is not in Flint v0"),
+    R("F-BUILTIN-BASE", r"inheritance from a builtin", "a class that inherits from a builtin type",
+      "Hold the builtin value in an attribute (`self.items = []`) instead of inheriting from it, when nothing "
+      "else relies on the object being one; else leave it.",
+      "inheritance from a builtin type (list) is not in Flint v0"),
+    R("F-METACLASS", r"metaclass", "a metaclass or class keyword argument",
+      "Leave it: a metaclass or a class keyword (`class A(B, metaclass=M)`) runs in CPython.",
+      "a metaclass or class keyword argument is not in Flint v0"),
+    R("F-SUPER", r"super\(\)", "a super() form Flint lacks",
+      "Call `super().method(...)` or `super().__init__(...)` directly in a method's own body (not in a lambda or "
+      "comprehension, not as a value), once per __init__, as a statement of its own.",
+      "super() other than super().method(...) in a method is not in Flint v0"),
     R("F-INHERIT", r"inheritance", "class inheritance",
       "Leave the classes. Move the hot loop into a top-level function over plain values (the fields it "
       "reads, as arguments) and call it from the method.",

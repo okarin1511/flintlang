@@ -71,20 +71,26 @@ template <class T> struct Rc {
 
 // A class instance: a counted handle to its fields, so assignment aliases and `is` compares
 // handles, as in Python. Objects can form cycles (a.friends.append(b)); those are never freed,
-// like everything else in a short-lived Flint program.
+// like everything else in a short-lived Flint program. The count lives in the object (ObjHead),
+// so a handle to a base class can point at an instance of a subclass: every class of one
+// hierarchy shares the handle type of its root, whose struct has the class id (cid_) and a
+// virtual destructor, and each subclass's struct extends its base's.
+struct ObjHead { i64 rc_ = 1; };
 template <class T> struct Obj {
-  struct Box { i64 rc; T val; };
-  Box* b = nullptr;
+  T* b = nullptr;
   Obj() = default;
-  static Obj make() { Obj r; r.b = new Box{1, T()}; return r; }
-  Obj(const Obj& o) : b(o.b) { if (b) b->rc++; }
+  static Obj make() { Obj r; r.b = new T(); return r; }
+  template <class D> static Obj make_as(int cid) { D* d = new D(); d->cid_ = cid; Obj r; r.b = d; return r; }
+  Obj(const Obj& o) : b(o.b) { if (b) b->rc_++; }
   Obj(Obj&& o) noexcept : b(o.b) { o.b = nullptr; }
-  Obj& operator=(const Obj& o) { if (b != o.b) { if (o.b) o.b->rc++; release(); b = o.b; } return *this; }
+  Obj& operator=(const Obj& o) { if (b != o.b) { if (o.b) o.b->rc_++; release(); b = o.b; } return *this; }
   Obj& operator=(Obj&& o) noexcept { if (this != &o) { release(); b = o.b; o.b = nullptr; } return *this; }
   ~Obj() { release(); }
-  void release() { if (b && --b->rc == 0) delete b; b = nullptr; }
-  T* operator->() const { return &b->val; }
+  void release() { if (b && --b->rc_ == 0) delete b; b = nullptr; }
+  T* operator->() const { return b; }
 };
+// The fields of subclass D of an object whose handle is typed by its root class.
+template <class D, class T> D* obj_as(const Obj<T>& o) { return static_cast<D*>(o.b); }
 template <class T> bool same(const Obj<T>& a, const Obj<T>& b) { return a.b == b.b; }
 
 // ---------- output
@@ -1632,9 +1638,10 @@ template <class T> bool dc_eq(const T& a, const T& b) {
   return a == b;
 }
 // a < b of objects whose class has no __lt__ (or <= and >=, which Flint never defines)
-[[noreturn]] inline void no_order(const char* op, const char* cls) {
-  die("TypeError", std::string("'") + op + "' not supported between instances of '" + cls + "' and '" + cls + "'");
+[[noreturn]] inline void no_order(const char* op, const char* cls, const char* cls2) {
+  die("TypeError", std::string("'") + op + "' not supported between instances of '" + cls + "' and '" + cls2 + "'");
 }
+[[noreturn]] inline void no_order(const char* op, const char* cls) { no_order(op, cls, cls); }
 template <class T> struct HasObj : std::false_type {};
 template <class T> struct HasObj<Obj<T>> : std::true_type {};
 template <class... Ts> struct HasObj<std::tuple<Ts...>> : std::bool_constant<(HasObj<Ts>::value || ...)> {};

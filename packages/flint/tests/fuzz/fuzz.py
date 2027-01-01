@@ -2,7 +2,8 @@
 
 Each program is a list of top-level statements over typed variables (ints, floats, numbers that are
 sometimes one and sometimes the other, bools, strs, lists, dicts, sets, tuples, instances of a small
-plain class and of a dataclass), using arithmetic, string methods and formatting on ASCII and non-ASCII
+plain class, of a dataclass, and of a small random class hierarchy with overriding, super() calls
+and class constants a subclass redefines), using arithmetic, string methods and formatting on ASCII and non-ASCII
 text (accents, CJK, emoji, combining marks, Unicode spaces), slicing,
 comprehensions, sorting, attribute updates through aliases, try/except around operations that may
 raise, and the builtins Flint compiles. Both
@@ -59,6 +60,10 @@ class Gen:
         self.p_repr = rnd.random() < 0.6
         self.p_lt = rnd.random() < 0.5
         self.d_lt = rnd.random() < 0.4
+        # a hierarchy: H, H1(H), H2(H1) and H3(H), each overriding or inheriting at random
+        self.hier = self.classes and rnd.random() < 0.6
+        self.h = {k: rnd.random() < 0.5 for k in ("repr", "lt", "str2", "tag1", "tag3", "step1", "name2", "val3",
+                                                  "init3", "dc")}
         self.excs = rnd.random() < 0.5
 
     # ----- helpers
@@ -132,6 +137,11 @@ class Gen:
                 opts += [lambda: f"{self.e('pt', d + 1)}.x", lambda: f"{self.e('pt', d + 1)}.total()",
                          lambda: f"len({self.e('pt', d + 1)}.items)", lambda: f"{self.e('dc', d + 1)}.a",
                          lambda: f"{self.e('pt', d + 1)}.bump({self.small()})", lambda: "P.LIMIT"]
+            if self.hier:
+                opts += [lambda: f"{self.e('hb', d + 1)}.val()", lambda: f"{self.e('hb', d + 1)}.v",
+                         lambda: f"{self.e('hb', d + 1)}.step({self.small()})",
+                         lambda: f"len({self.e('hb', d + 1)}.hist)", lambda: f"H2({self.small()}, {a()}).w",
+                         lambda: f"sum(q.val() for q in {self.e('list_hb', d + 1)})"]
             if self.excs:
                 opts += [lambda: f"safe_int({self.e('str', d + 1)})",
                          lambda: f"safe_get({self.e('list_int', d + 1)}, {a()})",
@@ -216,6 +226,12 @@ class Gen:
                          lambda: f"({self.e('pt', d + 1)} in {self.e('list_pt', d + 1)})",
                          lambda: f"({self.e('dc', d + 1)} in [{self.e('dc', d + 1)}, {self.e('dc', d + 1)}])",
                          lambda: f"{self.e('pt', d + 1)}.big()"]
+            if self.hier:
+                opts += [lambda: f"isinstance({self.e('hb', d + 1)}, {self.pick(['H', 'H1', 'H2', 'H3', '(H2, H3)', 'object'])})",
+                         lambda: f"({self.e('hb', d + 1)} {self.pick(['is', 'is not', '==', '!='])} {self.e('hb', d + 1)})",
+                         lambda: f"({self.e('hb', d + 1)} in {self.e('list_hb', d + 1)})"]
+                if self.h["lt"]:
+                    opts.append(lambda: f"({self.e('hb', d + 1)} {self.pick(['<', '>'])} {self.e('hb', d + 1)})")
                 if self.p_lt:
                     opts.append(lambda: f"({self.e('pt', d + 1)} {self.pick(['<', '>'])} {self.e('pt', d + 1)})")
                 if self.d_lt:
@@ -276,6 +292,11 @@ class Gen:
                          lambda: f"{self.e('dc', d + 1)}.b", lambda: f"str({self.e('dc', d + 1)})",
                          lambda: f"repr([{self.e('dc', d + 1)}])", lambda: f"f\"{{{self.e('dc', d + 1)}!r}}\"",
                          lambda: "P.KIND"]
+                if self.hier:
+                    opts += [lambda: f"{self.e('hb', d + 1)}.name()", lambda: f"{self.e('hb', d + 1)}.TAG", lambda: "H1.TAG"]
+                    if self.h["repr"]:
+                        opts += [lambda: f"str({self.e('hb', d + 1)})", lambda: f"repr({self.e('list_hb', d + 1)})",
+                                 lambda: f"f\"<{{{self.e('hb', d + 1)}}}>\""]
                 if self.p_repr:
                     opts += [lambda: f"str({self.e('pt', d + 1)})", lambda: f"repr({self.e('list_pt', d + 1)})",
                              lambda: f"f\"<{{{self.e('pt', d + 1)}}}>\""]
@@ -298,6 +319,35 @@ class Gen:
                 lambda: f"D(b={self.e('str', 3)}, a={self.e('int', 3)})"]
         if v:
             opts += [lambda: v] * 4
+        return self.pick(opts)()
+
+    @property
+    def h3_one(self):
+        return "H3(1, 'q')" if self.h["init3"] else "H3(1)"
+
+    def e_hb(self, d):
+        v = self.var("hb")
+        opts = [lambda: f"H({self.e('int', 3)}{', []' if self.h['dc'] else ''})", lambda: f"H1({self.e('int', 3)})",
+                lambda: f"H2({self.e('int', 3)}, {self.e('int', 3)})",
+                lambda: f"H3({self.e('int', 3)}" + (f", {self.e('str', 3)})" if self.h["init3"] else ")")]
+        if v:
+            opts += [lambda: v] * 4
+        if d < 3:
+            opts += [lambda: f"({self.e('list_hb', d + 1)} + [H1(0)])[{self.r.randint(0, 1)}]",
+                     lambda: f"({self.e('hb', d + 1)} if {self.e('bool', d + 1)} else {self.e('hb', d + 1)})",
+                     lambda: f"max({self.e('list_hb', d + 1)} + [{self.h3_one}], key=lambda q: q.val())"]
+        return self.pick(opts)()
+
+    def e_list_hb(self, d):
+        v = self.var("list_hb")
+        opts = [lambda: "[" + ", ".join(self.e("hb", 3) for _ in range(self.r.randint(1, 4))) + "]"]
+        if v:
+            opts += [lambda: v] * 3
+        if d < 3:
+            opts += [lambda: f"sorted({self.e('list_hb', d + 1)}, key=lambda q: (q.val(), q.name()))",
+                     lambda: f"[q for q in {self.e('list_hb', d + 1)} if isinstance(q, {self.pick(['H1', 'H3'])})]"]
+            if self.h["lt"]:
+                opts.append(lambda: f"sorted({self.e('list_hb', d + 1)}{self.pick(['', ', reverse=True'])})")
         return self.pick(opts)()
 
     def e_list_pt(self, d):
@@ -477,6 +527,8 @@ class Gen:
             return [self.pick([f"{sv}.add({self.e('int')})", f"{sv}.discard({self.e('int')})",
                                f"{sv} |= {self.e('set_int')}", f"{sv} -= {self.e('set_int')}"]),
                     f"print({sv}, sorted({sv}), len({sv}))"]
+        if self.hier and k < 0.82 and self.chance(0.3):
+            return self.hier_stmt()
         if self.classes and k < 0.82 and self.chance(0.6):
             return self.obj_stmt()
         if self.excs and k < 0.87 and self.chance(0.6) and ind < 2:
@@ -528,6 +580,25 @@ class Gen:
                                "print([heapq.heappop(hq).x for _ in range(len(hq))])")
         return [self.pick(ops)(), show]
 
+    def hier_stmt(self):
+        h = self.var("hb")
+        if not h or self.chance(0.15):
+            rhs = self.e("hb")
+            return [f"{self.fresh('hb')} = {rhs}"]
+        show = self.pick([f"print({h}.v, {h}.val(), {h}.name(), {h}.hist, {h}.TAG)",
+                          f"print([q.val() for q in {self.e('list_hb')}])"] + ([f"print({h})"] if self.h["repr"] else []))
+        ops = [lambda: f"{self.fresh('hb')} = {h}",
+               lambda: f"{h} = {self.e('hb')}",
+               lambda: f"{h}.v += {self.e('int')}", lambda: f"{h}.hist.append({self.e('int')})",
+               lambda: f"print({h}.step({self.e('int')}))",
+               lambda: (lambda rhs: f"{self.fresh('list_hb')} = {rhs}")(self.e("list_hb")),
+               lambda: f"for q in {self.e('list_hb')}:\n    q.step(1)\n    print(q.name(), isinstance(q, H2), q.val())",
+               lambda: f"hs = {{'k': {h}}}\nhs['k'].step(2)",
+               lambda: f"print(max({self.e('list_hb')}, key=lambda q: q.v).name())"]
+        if self.h["lt"]:
+            ops.append(lambda: f"print(sorted([{h}, {self.e('hb')}, {self.e('hb')}]), min({h}, {self.e('hb')}).v)")
+        return [self.pick(ops)(), show]
+
     RISKY = ["print(int({s}))", "print({l}[{i}])", "print({ds}[{s}])", "print({i} // ({i} % 3))",
              "print({f} / ({i} % 2))", "print({i} % ({i} % 2))", "print(next(iter({l})))", "print({l}.pop())",
              "print(math.sqrt({f}))", "print({s}.index({s}))", "print({l}.index({i}))", "print(float({s}))",
@@ -572,6 +643,51 @@ class Gen:
         self.vars = {k: self.vars[k] for k in before}
         return out
 
+    def hier_classes(self):
+        """H, H1(H), H2(H1) and H3(H). H may be a dataclass; which methods and constants each subclass
+        redefines, and whether it calls super(), varies."""
+        h = self.h
+        if h["dc"]:
+            out = ["", "@dataclass", "class H:", "    v: int", "    hist: list[int]", "    TAG = 'h'", ""]
+            hinit = "H"  # the dataclass __init__ takes (v, hist)
+        else:
+            out = ["", "class H:", "    TAG = 'h'", "", "    def __init__(self, v):", "        self.v = v",
+                   "        self.hist = []", ""]
+            hinit = None
+        out += ["    def val(self):", "        return self.v", "",
+                "    def step(self, k):", "        self.v += k", "        self.hist.append(k)", "        return self.v", "",
+                "    def name(self):", "        return 'H' + self.TAG", ""]
+        if h["repr"]:
+            out += ["    def __repr__(self):", "        return f'{self.name()}<{self.v}>'", ""]
+        if h["lt"]:
+            out += ["    def __lt__(self, other):", "        return self.v < other.v", ""]
+        sup = "super().__init__(v, [])" if hinit else "super().__init__(v)"
+        out += ["", "class H1(H):"]
+        if h["tag1"]:
+            out += ["    TAG = 'one'", ""]
+        if hinit:
+            out += ["    def __init__(self, v):", f"        {sup}", ""]
+        out += ["    def val(self):", "        return self.v * 2 + super().val()", ""]
+        if h["step1"]:
+            out += ["    def step(self, k):", "        r = super().step(k + 1)", "        return r - 1", ""]
+        out += ["", "class H2(H1):", "    def __init__(self, v, w):", "        super().__init__(v)", "        self.w = w", "",
+                "    def val(self):", "        return super().val() - self.w", ""]
+        if h["name2"]:
+            out += ["    def name(self):", "        return 'two/' + super().name()", ""]
+        if h["str2"]:
+            out += ["    def __str__(self):", "        return f'H2[{self.w}]'", ""]
+        out += ["", "class H3(H):"]
+        if h["tag3"]:
+            out += ["    TAG = 'three'", ""]
+        if h["init3"]:
+            out += ["    def __init__(self, v, s):", f"        {sup}", "        self.s = s", ""]
+        elif hinit:
+            out += ["    def __init__(self, v):", f"        {sup}", ""]
+        if h["val3"]:
+            out += ["    def val(self):", "        return -self.v", ""]
+        out += ["    def extra(self):", "        return len(self.hist)", ""]
+        return out + [""]
+
     def program(self, n):
         head = ["import math", ""]
         if self.classes:
@@ -593,6 +709,8 @@ class Gen:
             if self.d_lt:
                 head += ["    def __lt__(self, other):", "        return (self.a, self.b) < (other.a, other.b)", ""]
             head.append("")
+            if self.hier:
+                head += self.hier_classes()
         if self.excs:
             head += ["", "def safe_int(s):", "    try:", "        return int(s)", "    except ValueError:",
                      "        return -1", "", "",
