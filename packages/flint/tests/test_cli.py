@@ -336,6 +336,36 @@ def test_missing_file_reports_clean_error(tmp_path, args):
     assert "No such file or directory" in got.stderr
 
 
+@pytest.mark.parametrize("args", [["build"], ["emit"], ["build", "--web"]])
+def test_invalid_encoding_file_reports_clean_error(tmp_path, args):
+    bad = tmp_path / "binary.py"
+    bad.write_bytes(b"\x00\x01\xff\xfe")
+    cmd, extra = args[0], args[1:]
+    text_run = subprocess.run([sys.executable, "-m", "flintlang", cmd, str(bad)] + extra,
+                              capture_output=True, text=True, env={**os.environ, "FLINT_FORMAT": "text"})
+    assert text_run.returncode == 2
+    assert text_run.stdout == ""
+    assert "Traceback" not in text_run.stderr
+    assert f"flint: can't decode file '{bad}':" in text_run.stderr
+    json_run = subprocess.run([sys.executable, "-m", "flintlang", cmd, str(bad)] + extra,
+                              capture_output=True, text=True, env={**os.environ, "FLINT_FORMAT": "json"})
+    assert json_run.returncode == 2
+    assert json_run.stdout == ""
+    err = json.loads(json_run.stderr)
+    assert err["code"] == "F-SOURCE-ENCODING"
+    assert f"can't decode file '{bad}':" in err["why"]
+    assert "declared encoding" in err["fix"]
+
+
+def test_latin1_file_with_coding_line_still_emits(tmp_path):
+    src = tmp_path / "latin1.py"
+    src.write_bytes("# -*- coding: latin-1 -*-\nprint('caf\xe9')\n".encode("latin-1"))
+    got = subprocess.run([sys.executable, "-m", "flintlang", "emit", str(src)],
+                         capture_output=True, text=True, env={**os.environ, "FLINT_FORMAT": "text"})
+    assert got.returncode == 0, got.stderr
+    assert "Traceback" not in got.stderr
+
+
 def test_unrunnable_paths_fail_like_python(tmp_path):
     # A missing file, a directory, a binary file, an unreadable file: python3's own message and exit code.
     (tmp_path / "adir").mkdir()

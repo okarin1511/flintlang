@@ -4147,7 +4147,7 @@ def to_cpp(path):
         detail = f"[Errno {e.errno}] {e.strerror}" if e.errno is not None else str(e)
         raise SourceError(f"flint: can't open file '{path}': {detail}") from e
     except (SyntaxError, UnicodeDecodeError) as e:  # a bad coding line, or bytes that are not its encoding
-        raise FlintError(type("N", (), {"lineno": getattr(e, "lineno", 0) or 0, "col_offset": 0})(), str(e))
+        raise SourceError(f"flint: can't decode file '{path}': {e}") from e
     try:
         tree = ast.parse(src, filename=path)
     except SyntaxError as e:

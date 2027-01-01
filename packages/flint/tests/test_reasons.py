@@ -69,8 +69,8 @@ def test_every_flint_error_the_compiler_raises_has_a_code():
                 msgs += got
     assert len(msgs) > 150
     assert uncoded(msgs) == []
-    # The messages built at run time: UNSUPPORTED's, and what Python said about a source it cannot decode.
-    assert sorted(dynamic) == ["msg", "msg", "str(e)"]
+    # The messages built at run time: UNSUPPORTED's.
+    assert sorted(dynamic) == ["msg", "msg"]
     assert uncoded([m for m, _ in compiler.UNSUPPORTED.values()]) == []
     assert uncoded(["'utf-8' codec can't decode byte 0xff in position 0: invalid start byte",
                     "unknown encoding: latin-9", "encoding problem: utf-8 with BOM"]) == []
@@ -144,3 +144,7 @@ def test_backend_and_source_errors_have_codes():
     assert reasons.code(str(compiler.cxx_failed(type("R", (), {"stderr": "", "returncode": -9})(), "x.cpp", None))) \
         == "F-NO-CXX"
     assert reasons.code("flint: can't open file 'a.py': [Errno 2] No such file or directory") == "F-NO-FILE"
+    assert reasons.code("flint: can't decode file 'a.py': invalid or missing encoding declaration for 'a.py'") \
+        == "F-SOURCE-ENCODING"
+    assert reasons.code("flint: can't decode file 'a.py': 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte") \
+        == "F-SOURCE-ENCODING"

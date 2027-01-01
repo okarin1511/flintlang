@@ -53,6 +53,9 @@ REASONS = [
     R("F-NO-FILE", r"can't open file", "the source file cannot be read",
       "Check the path; Flint compiles a readable .py file of UTF-8 text.",
       "flint: can't open file 'app.py': [Errno 2] No such file or directory"),
+    R("F-SOURCE-ENCODING", r"can't decode file", "the source file cannot be decoded",
+      "The file is not text in its declared encoding (UTF-8 by default, or the `# -*- coding: ... -*-` line); save it as valid text or fix its coding line.",
+      "flint: can't decode file 'app.py': invalid or missing encoding declaration for 'app.py'"),
 
     # ----- values only CPython handles exactly (a native run that meets one restarts in CPython)
     R("F-ARG-VALUE", r"holds a value with no exact native form", "an argument with no exact native form",
