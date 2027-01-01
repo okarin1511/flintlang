@@ -1384,6 +1384,137 @@ inline bool n_fl(Num a, Num b) { return (a.t | b.t) & 2; }  // a float is involv
 inline Num n_add(Num a, Num b) { return n_fl(a, b) ? Num(a.f() + b.f()) : Num(ck_add(a.i, b.i)); }
 inline Num n_sub(Num a, Num b) { return n_fl(a, b) ? Num(a.f() - b.f()) : Num(ck_sub(a.i, b.i)); }
 inline Num n_mul(Num a, Num b) { return n_fl(a, b) ? Num(a.f() * b.f()) : Num(ck_mul(a.i, b.i)); }
+// math.isclose, copysign, trunc, fsum, prod and dist, as CPython's mathmodule.c computes them.
+inline bool m_isclose(double a, double b, double rel_tol, double abs_tol) {
+  if (rel_tol < 0.0 || abs_tol < 0.0) die("ValueError", "tolerances must be non-negative");
+  if (a == b) return true;
+  if (std::isinf(a) || std::isinf(b)) return false;
+  double diff = std::fabs(b - a);
+  return diff <= std::fabs(rel_tol * b) || diff <= std::fabs(rel_tol * a) || diff <= abs_tol;
+}
+inline double m_copysign(double x, double y) { return std::copysign(x, y); }
+// fsum: Shewchuk's exact partials, then CPython's half-even fix-up across partials.
+struct Fsum {
+  std::vector<double> p;
+  double special_sum = 0.0, inf_sum = 0.0;
+  void add(double x) {
+    double xsave = x;
+    size_t i = 0;
+    for (size_t j = 0; j < p.size(); j++) {
+      double y = p[j];
+      if (std::fabs(x) < std::fabs(y)) std::swap(x, y);
+      double hi = x + y, yr = hi - x, lo = y - yr;
+      if (lo != 0.0) p[i++] = lo;
+      x = hi;
+    }
+    p.resize(i);
+    if (x != 0.0) {
+      if (!std::isfinite(x)) {  // from an overflow, or from a nan or inf among the items
+        if (std::isfinite(xsave)) die("OverflowError", "intermediate overflow in fsum");
+        if (std::isinf(xsave)) inf_sum += xsave;
+        special_sum += xsave;
+        p.clear();
+      } else p.push_back(x);
+    }
+  }
+  void add(i64 x) { add((double)x); }
+  void add(bool x) { add((double)x); }
+  void add(Num x) { add(x.f()); }
+  double get() const {
+    if (special_sum != 0.0) {
+      if (std::isnan(inf_sum)) die("ValueError", "-inf + inf in fsum");
+      return special_sum;
+    }
+    size_t n = p.size();
+    double hi = 0.0, lo = 0.0;
+    if (n > 0) {
+      hi = p[--n];
+      while (n > 0) {
+        double x = hi, y = p[--n];
+        hi = x + y;
+        double yr = hi - x;
+        lo = y - yr;
+        if (lo != 0.0) break;
+      }
+      if (n > 0 && ((lo < 0.0 && p[n - 1] < 0.0) || (lo > 0.0 && p[n - 1] > 0.0))) {
+        double y = lo * 2.0, x = hi + y, yr = x - hi;
+        if (y == yr) hi = x;
+      }
+    }
+    return hi;
+  }
+};
+// prod: r = r * x for each item, with 64-bit ints moving to CPython on overflow.
+template <class R> struct Prod;
+template <> struct Prod<i64> {
+  i64 p;
+  Prod(i64 s, bool) : p(s) {}
+  void add(i64 x) { p = ck_mul(p, x); }
+  i64 get() const { return p; }
+};
+template <> struct Prod<double> {
+  double p;
+  bool any = false, float_start;
+  Prod(double s, bool fs) : p(s), float_start(fs) {}
+  void add(double x) { any = true; p *= x; }
+  void add(i64 x) { any = true; p *= (double)x; }
+  void add(bool x) { add((i64)x); }
+  double get() const {
+    if (!any && !float_start) beyond_native("prod() of no items is its int start, not a float");
+    return p;
+  }
+};
+template <> struct Prod<Num> {
+  Num p;
+  Prod(Num s, bool) : p(s) {}
+  void add(Num x) { p = n_mul(p, x); }
+  Num get() const { return p; }
+};
+// CPython's vector_norm (3.12+): the square root of a sum of squares, correctly rounded in nearly all cases.
+inline double vector_norm(std::vector<double>& vec, double max, bool found_nan) {
+  size_t n = vec.size();
+  if (std::isinf(max)) return max;
+  if (found_nan) return NAN;
+  if (max == 0.0 || n <= 1) return max;
+  int max_e;
+  std::frexp(max, &max_e);
+  if (max_e < -1023) {  // ldexp(1.0, -max_e) would overflow: make subnormals normal first
+    for (auto& v : vec) v /= 0x1p-1022;
+    return 0x1p-1022 * vector_norm(vec, max / 0x1p-1022, found_nan);
+  }
+  double scale = std::ldexp(1.0, -max_e), csum = 1.0, frac1 = 0.0, frac2 = 0.0;
+  for (double x : vec) {
+    x *= scale;
+    double hi = x * x, lo = std::fma(x, x, -hi);
+    double s = csum + hi;
+    frac2 += (csum - s) + hi;
+    csum = s;
+    frac1 += lo;
+  }
+  double h = std::sqrt(csum - 1.0 + (frac1 + frac2));
+  double phi = -h * h, plo = std::fma(-h, h, -phi);
+  double s = csum + phi;
+  frac2 += (csum - s) + phi;
+  csum = s;
+  frac1 += plo;
+  double x = csum - 1.0 + (frac1 + frac2);
+  h += x / (2.0 * h);
+  return h / scale;
+}
+template <class P, class Q> double m_dist(const List<P>& p, const List<Q>& q) {
+  if (p.v->size() != q.v->size()) die("ValueError", "both points must have the same number of dimensions");
+  std::vector<double> d;
+  d.reserve(p.v->size());
+  double max = 0.0;
+  bool found_nan = false;
+  for (size_t i = 0; i < p.v->size(); i++) {
+    double x = std::fabs((double)(P)(*p.v)[i] - (double)(Q)(*q.v)[i]);
+    d.push_back(x);
+    found_nan |= std::isnan(x);
+    if (x > max) max = x;
+  }
+  return vector_norm(d, max, found_nan);
+}
 inline double n_div(Num a, Num b) { return n_fl(a, b) ? tdiv(a.f(), b.f()) : idiv(a.i, b.i); }
 inline Num n_fdiv(Num a, Num b) { return n_fl(a, b) ? Num(fdiv_(a.f(), b.f())) : Num(fdiv_(a.i, b.i)); }
 inline Num n_mod(Num a, Num b) { return n_fl(a, b) ? Num(fmod_(a.f(), b.f())) : Num(fmod_(a.i, b.i)); }
