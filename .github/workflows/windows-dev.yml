@@ -1,0 +1,39 @@
+# Temporary: runs the Windows job on pushes to this branch while it is brought up. Removed before review.
+name: windows-dev
+on:
+  push:
+    branches: [windows-support]
+jobs:
+  windows:
+    name: dev (windows-latest, ${{ matrix.cxx }})
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cxx: [clang++, g++]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: which make g++ clang++ clang-cl cl || true; g++ --version; clang++ --version; clang++ -dumpmachine; clang++ --rtlib=compiler-rt -print-libgcc-file-name
+      - uses: astral-sh/setup-uv@v7
+      - run: make setup PY=.venv/Scripts/python.exe
+        env:
+          PYTHON_VERSION: "3.13"
+      - name: smoke
+        run: |
+          printf 'import sys\nt = 0\nfor line in sys.stdin:\n    t += int(line)\nprint(t, "done")\nprint([1.5, 2.25, 1e22])\n' > smoke.py
+          printf '1\r\n2\r\n3\r\n' | .venv/Scripts/python.exe smoke.py | od -c
+          printf '1\r\n2\r\n3\r\n' | FLINT_TIME=1 .venv/Scripts/python.exe -m flintlang run smoke.py | od -c; echo "exit ${PIPESTATUS[1]}"
+          .venv/Scripts/python.exe -m flintlang build smoke.py -o smoke && ls -la smoke*
+          printf 'import json\n\ndef f(n):\n    t = 0\n    for i in range(n):\n        t += i\n    return t\n\nprint(f(json.loads("10")))\n' > hyb.py
+          FLINT_REPORT=1 .venv/Scripts/python.exe -m flintlang run hyb.py; echo "exit $?"
+          printf 'print(2**70)\n' > big.py
+          .venv/Scripts/python.exe -m flintlang run big.py; echo "exit $?"
+        env:
+          FLINT_CXX: ${{ matrix.cxx }}
+      - run: .venv/Scripts/python.exe -m pytest -q --maxfail=40 -p no:cacheprovider packages/flint/tests 2>&1 | tail -400; exit ${PIPESTATUS[0]}
+        env:
+          FLINT_CXX: ${{ matrix.cxx }}
