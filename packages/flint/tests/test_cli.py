@@ -44,14 +44,14 @@ def test_hybrid_traceback_is_pythons_from_a_relative_path(tmp_path):
     "raise Exception('plain', )\n",
 ])
 def test_uncaught_native_exception_ends_like_python(tmp_path, src):
-    # Natively: the same output, then Python's last traceback line and exit code 1.
+    # Natively: the same output, then Python's whole traceback and exit code 1.
     p = tmp_path / "prog.py"
     p.write_text(src)
     subprocess.run([sys.executable, "-m", "flintlang", "build", str(p), "-o", str(tmp_path / "prog")], check=True)
     want = run([], tmp_path, src)
     for got in (run(["-m", "flintlang", "run"], tmp_path, src), subprocess.run([str(tmp_path / "prog")], capture_output=True, text=True)):
         assert (got.returncode, got.stdout) == (want.returncode, want.stdout) == (1, want.stdout)
-        assert got.stderr.splitlines()[-1] == want.stderr.splitlines()[-1]
+        assert got.stderr == want.stderr
 
 
 def test_exit_code_passes_through(tmp_path):
