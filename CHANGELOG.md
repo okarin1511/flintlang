@@ -40,6 +40,16 @@ same version. The rule behind most entries: every observable difference from CPy
 
 ### Fixed
 
+- `flint run` no longer keeps a tiny native helper that costs more than it saves when its first call
+  was slow ([#43](https://github.com/okarin1511/flintlang/issues/43)). The first call converts a long
+  str once for every later call, and counted as native work, it kept the agent-revised `jsonparse`'s
+  `skip_ws` native for 734k calls of 0.8 us against 0.19 us in Python: 0.40x of python3, now 1.0x. A
+  cheap native call is now timed after its first call, median against median, and stays native only
+  when it is 1.25x faster than the same call in Python; the trial ends early when Python is plainly
+  slower.
+- Native calls with int, float, str and bool arguments cost 110 ns in the hybrid wrapper instead of
+  590 ns: once settled, they skip the signature check and the extension's own conversion turns away
+  arguments that would need another signature.
 - The line a hybrid fallback reason names is the source's own: a comment or a blank line in a function
   no longer shifts it.
 

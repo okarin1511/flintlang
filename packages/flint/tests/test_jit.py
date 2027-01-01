@@ -223,3 +223,31 @@ def test_long_non_ascii_text_is_not_reconverted_every_call(tmp_path):
     how = {sig: v for (mod, name, sig), v in flintlang.jit_report().items() if name == "skip_ws"}
     assert how[("str", "int")].startswith("native")
     assert took < 20, took
+
+
+def test_settled_scalar_calls_still_pick_the_right_signature(tmp_path):
+    # Once a native function with scalar arguments is settled, its calls skip the signature check and the
+    # native side turns away arguments that do not fit. Each call here must still give Python's answer.
+    m = load(tmp_path, """
+        from flintlang import jit
+
+        K = 3
+
+        @jit
+        def scale(x: int, n: int) -> int:
+            s = 0
+            for i in range(n):
+                s += x * K + i
+            return s
+    """)
+    py = m.scale.__wrapped__
+    calls = [(j, 50) for j in range(20)] + [
+        (True, 5), (1.5, 5), (2**70, 2), (2**61, 5), (-2**63, 0), ("ab", 0), (7, 50)]
+    for args in calls:
+        got, want = m.scale(*args), py(*args)
+        assert (type(got), got) == (type(want), want), args
+    m.K = 5  # an inlined constant rebound: compiled again for the new value
+    assert m.scale(2, 50) == py(2, 50) == 50 * 10 + sum(range(50))
+    how = {sig: v for (mod, name, sig), v in flintlang.jit_report().items() if name == "scale"}
+    assert how[("int", "int")].startswith("native")
+    assert how[("bool", "int")].startswith("native") and how[("float", "int")].startswith("native")
