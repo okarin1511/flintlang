@@ -229,7 +229,8 @@ IMPORTABLE = {
     "collections": {"deque", "defaultdict", "Counter"},
     "heapq": {"heappush", "heappop", "heapify", "heappushpop", "heapreplace"},
     "math": {"sqrt", "floor", "ceil", "log", "log2", "log10", "exp", "sin", "cos", "tan", "atan2", "hypot",
-             "gcd", "isqrt", "inf", "pi", "e", "fabs", "pow", "lcm", "comb", "factorial", "atan", "asin", "acos"},
+             "gcd", "isqrt", "inf", "pi", "e", "fabs", "pow", "lcm", "comb", "factorial", "atan", "asin", "acos",
+             "isclose", "prod", "trunc", "copysign", "fsum", "dist"},
     "sys": {"stdin", "stdout", "stderr", "exit", "setrecursionlimit", "maxsize", "argv"},
     "string": {"ascii_lowercase", "ascii_uppercase", "ascii_letters", "digits"},
     "bisect": {"bisect_left", "bisect_right", "insort"},
@@ -253,6 +254,8 @@ EXC_BASES = [("io.UnsupportedOperation", "OSError"), ("io.UnsupportedOperation",
 # builtins that take numbers or strings: given an object, Python needs dunders Flint does not compile
 NUMBER_BUILTINS = {"abs", "int", "float", "round", "divmod", "pow", "ord", "chr", "sum", "range", "bytes",
                    "bytearray", "dict.fromkeys", "collections.Counter", "set"}
+# math functions with their own rules (i_math), and how many positional arguments each takes
+MATH_ARITY = {"isclose": 2, "copysign": 2, "trunc": 1, "fsum": 1, "prod": 1, "dist": 2}
 MATH_FLOAT = {"sqrt", "log", "log2", "log10", "exp", "sin", "cos", "tan", "atan2", "hypot", "fabs", "pow",
               "atan", "asin", "acos"}
 UNSUPPORTED = {
@@ -266,7 +269,8 @@ UNSUPPORTED = {
 # Keyword arguments and argument counts the compiler implements. Anything else is an error (so the
 # function runs in CPython) rather than an argument that is silently ignored.
 BUILTIN_KW = {"print": {"sep", "end", "file", "flush"}, "sorted": {"key", "reverse"}, "min": {"key"},
-              "max": {"key"}, "enumerate": {"start"}, "open": {"mode", "encoding", "newline", "errors"}}
+              "max": {"key"}, "enumerate": {"start"}, "open": {"mode", "encoding", "newline", "errors"},
+              "math.isclose": {"rel_tol", "abs_tol"}, "math.prod": {"start"}}
 METHOD_KW = {("list", "sort"): {"key", "reverse"}}
 # Parameters that may be given by keyword: they are moved into their positional slot.
 POSITIONAL = {"sum": ["iterable", "start"], "round": ["number", "ndigits"], "int": ["x", "base"],
@@ -1898,7 +1902,47 @@ class Compiler:
                 return mk("int")
             if fname in MATH_FLOAT:
                 return mk("float")
+            if fname in MATH_ARITY:
+                return self.i_math(n, fname, args, kw, ts)
         raise FlintError(n, f"{c}() is not available in Flint v0")
+
+    def i_math(self, n, f, args, kw, ts):
+        """math.isclose, copysign, trunc (numbers), fsum, prod (an iterable of numbers) and dist (two)."""
+        if len(args) != MATH_ARITY[f]:
+            raise FlintError(n, f"math.{f}() takes {MATH_ARITY[f]} positional arguments")
+
+        def number(tv, node, what="a"):
+            if kind(tv) is not None and kind(tv) not in NUMK:
+                raise FlintError(node, f"math.{f}() of {what} {show(tv)} is a TypeError in Python")
+        if f in ("isclose", "copysign", "trunc"):
+            for t, a in zip(ts + [self.ex(v) for v in kw.values()], args + list(kw.values())):
+                number(t, a)
+            k = kind(ts[0])
+            return mk("bool") if f == "isclose" else mk("float") if f == "copysign" else \
+                (None if k is None else mk("int"))
+        els = []
+        for a in args:
+            el = self.i_iter(a)
+            if el is None:
+                return None
+            number(el, a, "items of type")
+            els.append(el)
+        if f == "dist":
+            if PY_MINOR < 12:
+                raise FlintError(n, "math.dist() before Python 3.12 rounds differently; it runs in CPython")
+            return mk("float")
+        if f == "fsum":
+            return mk("float")
+        ek = "int" if kind(els[0]) == "bool" else kind(els[0])  # prod
+        sk = "int"
+        if "start" in kw:
+            st = self.ex(kw["start"])
+            if kind(st) is None:
+                return None
+            if kind(st) not in ("int", "float", "num"):
+                raise FlintError(n, f"math.prod() with a {show(st)} start is not in Flint v0")
+            sk = kind(st)
+        return mk("num" if "num" in (ek, sk) else "float" if "float" in (ek, sk) else "int")
 
     def uni_literal(self, n):
         if self.ext:
@@ -3922,6 +3966,8 @@ class Compiler:
             return f"([&]() {{ auto _l = {G(0)}; return (i64)(std::{fn}(_l.v->begin(), _l.v->end(), {G(1)}) - _l.v->begin()); }}())"
         if c == "bisect.insort":
             return f"([&]() {{ auto _l = {G(0)}; auto _x = {G(1)}; _l.v->insert(std::upper_bound(_l.v->begin(), _l.v->end(), _x), _x); }}())"
+        if c.startswith("math.") and c[5:] in MATH_ARITY:
+            return self.g_math(n, c[5:], args, kw)
         if c.startswith("math."):
             f = c[5:]
             a = [G(i) for i in range(len(args))]
@@ -3943,6 +3989,47 @@ class Compiler:
                 return f"m_comb({a[0]}, {a[1]})"
             return f"m_{f}({', '.join(f'(double)({x})' for x in a)})"
         raise FlintError(n, f"{c}() is not available in Flint v0")
+
+    def g_math(self, n, f, args, kw):
+        if f in ("fsum", "prod"):
+            ct = self.ct(self.t(n))
+            if f == "fsum":
+                init = "Fsum _acc;"
+            else:
+                start = self.g(kw["start"]) if "start" in kw else "(i64)1"
+                fs = "true" if "start" in kw and kind(self.t(kw["start"])) == "float" else "false"
+                init = f"Prod<{ct}> _acc(({ct})({start}), {fs});"
+            src = args[0]
+            # Python takes the iterable, then start=, then loops: a generator's items come after start
+            if isinstance(src, ast.GeneratorExp):
+                def pure(x):
+                    return isinstance(x, (ast.Name, ast.Constant)) or \
+                        (isinstance(x, (ast.List, ast.Tuple)) and all(pure(e) for e in x.elts))
+                if "start" in kw and not pure(kw["start"]) and not pure(src.generators[0].iter):
+                    raise FlintError(n, "math.prod() with start= and a computed iterable, both with effects, is not in "
+                                        "Flint v0", "compute the iterable or start= first")
+                return self.g_fused(src, init, lambda e: f"_acc.add({e});", "return _acc.get();")
+            el = self.ct(self.elem_tv(src))
+            lst = self.fresh("_l")
+            return (f"([&]() {{ auto {lst} = {self.g_aslist(src)}; {init} "
+                    f"for (auto& _x : *{lst}.v) _acc.add(({el})_x); return _acc.get(); }}())")
+        nodes = list(args) + list(kw.values())
+        vals, decls = self.in_order(nodes)
+        if f == "dist":
+            p, q = (self.g_aslist(a) if self.itk.get(id(a), ("",))[0] != "value" or kind(self.t(a)) != "list"
+                    else v for a, v in zip(args, vals))
+            decls = decls + [f"auto _p = {p};", f"auto _q = {q};"]
+            call = "m_dist(_p, _q)"
+        elif f == "trunc":
+            k = kind(self.t(args[0]))
+            call = f"(i64)({vals[0]})" if k in ("int", "bool") else f"f2i({vals[0]})"
+        elif f == "copysign":
+            call = f"m_copysign((double)({vals[0]}), (double)({vals[1]}))"
+        else:
+            tol = dict(zip(kw, vals[len(args):]))
+            call = (f"m_isclose((double)({vals[0]}), (double)({vals[1]}), (double)({tol.get('rel_tol', '1e-09')}), "
+                    f"(double)({tol.get('abs_tol', '0.0')}))")
+        return f"([&]() {{ {' '.join(decls)} return {call}; }}())" if decls else call
 
     def g_reduce(self, n, c, args, kw):
         tv = self.t(n)

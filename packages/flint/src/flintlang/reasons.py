@@ -105,6 +105,13 @@ REASONS = [
       "Give sum() a float start, `sum(xs, 0.0)`, only if printing 0.0 instead of 0 for an empty list is right; "
       "else leave it.",
       "sum() of no items is the int 0, not a float"),
+    R("F-EMPTY-PROD", r"prod\(\) of no items", "math.prod() of no floats is its int start",
+      "Give math.prod() a float start, `math.prod(xs, start=1.0)`, only if printing 1.0 instead of 1 for an empty "
+      "list is right; else leave it.",
+      "prod() of no items is its int start, not a float"),
+    R("F-OLD-PYTHON-DIST", r"before Python 3\.12 rounds differently", "math.dist() on Python 3.11 or older",
+      "Leave it: this Python's math.dist() rounds differently from Flint's, so the call runs in CPython.",
+      "math.dist() before Python 3.12 rounds differently; it runs in CPython"),
     R("F-NO-REPR", r"no __repr__", "printing an object with no __repr__",
       "Leave it: an object without __repr__ prints its address, which only CPython knows.",
       "printing an object with no __repr__"),
