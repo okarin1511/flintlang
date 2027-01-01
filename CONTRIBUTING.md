@@ -52,8 +52,8 @@ graph routed to the flint backend (`--backend flint --fallback-to-nx`). It curre
 A new algorithm should add its NetworkX test file to the `test-nx-upstream` target in the `Makefile`.
 
 **`make fuzz`** (not part of `make test`): a differential fuzzer. It writes random programs in the
-typed subset (numbers, strings, lists, dicts, sets, slicing, comprehensions, formatting, sorting, a plain class
-and a dataclass, try/except around operations that may raise), runs
+typed subset (numbers, strings, lists, dicts, sets, slicing, comprehensions, formatting, sorting, a plain class,
+a dataclass and a small class hierarchy with overriding and super(), try/except around operations that may raise), runs
 each under `flint run` and `python3`, and saves any program whose output, exit code or error differs,
 minimized, in `packages/flint/tests/fuzz/found/`. It runs for 10 minutes (`FUZZ_SECONDS=...` to change
 that). A difference it finds is a bug: fix it and add the minimized program under `tests/programs/`.
