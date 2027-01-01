@@ -1,7 +1,7 @@
 {
  "python": "Python 3.13.18",
- "flint_commit": "01216ed",
- "date": "2026-12-31",
+ "flint_commit": "023bcbb",
+ "date": "2027-01-01",
  "scale": 10,
  "programs": [
   {
@@ -17,9 +17,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.4493,
-   "flint_s": 0.2316,
-   "flint_cold_s": 1.1809,
+   "python_s": 0.4472,
+   "flint_s": 0.21,
+   "flint_cold_s": 3.8943,
    "runs": 1,
    "reports": [],
    "mode": "native",
@@ -28,8 +28,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0389,
-   "flint_s_x1": 0.0272,
+   "python_s_x1": 0.0384,
+   "flint_s_x1": 0.0283,
    "rerun_why_scaled": []
   },
   {
@@ -45,9 +45,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0275,
-   "flint_s": 0.0279,
-   "flint_cold_s": 0.0389,
+   "python_s": 0.0272,
+   "flint_s": 0.0284,
+   "flint_cold_s": 0.0393,
    "runs": 1,
    "reports": [
     {
@@ -69,15 +69,28 @@
         "int",
         "int"
        ],
-       "how": "python: argument 1 is a Namespace"
+       "how": "python: argument 1 is a Namespace",
+       "code": "F-NAMESPACE-ARG",
+       "at": [
+        31,
+        5
+       ],
+       "py_s": 0.0005
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 19: name float is not defined"
+       "how": "python: line 19: name float is not defined",
+       "code": "F-BUILTIN-VALUE",
+       "at": [
+        19,
+        35
+       ],
+       "py_s": 0.0031
       }
-     ]
+     ],
+     "hybrid_code": "F-BUILTIN-VALUE"
     }
    ],
    "mode": "hybrid",
@@ -86,8 +99,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0196,
-   "flint_s_x1": 0.0201,
+   "python_s_x1": 0.0179,
+   "flint_s_x1": 0.0198,
    "rerun_why_scaled": []
   },
   {
@@ -103,15 +116,16 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.1032,
-   "flint_s": 0.1023,
-   "flint_cold_s": 0.119,
+   "python_s": 0.1005,
+   "flint_s": 0.1039,
+   "flint_cold_s": 0.1205,
    "runs": 1,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "bank_sim.py:21: a Python value meets a Flint float",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-PY-VALUE"
     }
    ],
    "mode": "hybrid",
@@ -143,9 +157,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 1.2426,
-   "flint_s": 1.2477,
-   "flint_cold_s": 1.2872,
+   "python_s": 1.2406,
+   "flint_s": 1.2331,
+   "flint_cold_s": 1.2831,
    "runs": 1,
    "reports": [
     {
@@ -159,9 +173,16 @@
         "int",
         "int"
        ],
-       "how": "python: line 20: nested functions are not in Flint v0"
+       "how": "python: line 19: nested functions are not in Flint v0",
+       "code": "F-NESTED-FN",
+       "at": [
+        19,
+        5
+       ],
+       "py_s": 1.2471
       }
-     ]
+     ],
+     "hybrid_code": "F-NESTED-FN"
     }
    ],
    "mode": "hybrid",
@@ -182,9 +203,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 18.423,
-   "flint_s": 16.9439,
-   "flint_cold_s": 0.8301,
+   "python_s": 17.8193,
+   "flint_s": 17.826,
+   "flint_cold_s": 0.8254,
    "runs": 1,
    "reports": [
     {
@@ -199,13 +220,25 @@
         "str",
         "?"
        ],
-       "how": "python: argument 3 is an empty list"
+       "how": "python: argument 3 is an empty list",
+       "code": "F-EMPTY-ARG",
+       "at": [
+        17,
+        5
+       ],
+       "py_s": 0.0035
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 91: try in a program that calls Python libraries is not in Flint v0"
+       "how": "python: line 91: try in a program that calls Python libraries is not in Flint v0",
+       "code": "F-TRY",
+       "at": [
+        91,
+        13
+       ],
+       "py_s": 0.5255
       },
       {
        "function": "tokenize",
@@ -213,9 +246,16 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 18: reads global TOKEN (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 18: reads global TOKEN (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-LIBRARY",
+       "at": [
+        18,
+        13
+       ],
+       "py_s": 0.2588
       }
-     ]
+     ],
+     "hybrid_code": "F-CLASS"
     }
    ],
    "mode": "hybrid",
@@ -235,8 +275,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.8035,
-   "flint_s_x1": 0.8047,
+   "python_s_x1": 0.8037,
+   "flint_s_x1": 0.8049,
    "rerun_why_scaled": []
   },
   {
@@ -252,9 +292,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.2747,
-   "flint_s": 0.1469,
-   "flint_cold_s": 0.0436,
+   "python_s": 0.279,
+   "flint_s": 0.1501,
+   "flint_cold_s": 2.6236,
    "runs": 1,
    "reports": [
     {
@@ -270,7 +310,13 @@
         "?",
         "int"
        ],
-       "how": "python: argument 3 is a Counter"
+       "how": "python: argument 3 is a Counter",
+       "code": "F-COLLECTION-ARG",
+       "at": [
+        28,
+        5
+       ],
+       "py_s": 0.0001
       },
       {
        "function": "find_key",
@@ -278,7 +324,13 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 32: reads global ENGLISH (a list, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 33: reads global ENGLISH (a list, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-CONTAINER",
+       "at": [
+        33,
+        24
+       ],
+       "py_s": 0.0119
       },
       {
        "function": "shift",
@@ -287,9 +339,11 @@
         "str",
         "int"
        ],
-       "how": "native"
+       "how": "native",
+       "py_s": 0.0
       }
-     ]
+     ],
+     "hybrid_code": "F-OPEN-KWARGS"
     }
    ],
    "mode": "hybrid",
@@ -299,7 +353,7 @@
    "scale": 10,
    "identical_scaled": true,
    "python_s_x1": 0.0421,
-   "flint_s_x1": 0.0341,
+   "flint_s_x1": 0.0366,
    "rerun_why_scaled": []
   },
   {
@@ -317,9 +371,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.023,
-   "flint_s": 0.0275,
-   "flint_cold_s": 0.7221,
+   "python_s": 0.022,
+   "flint_s": 0.0261,
+   "flint_cold_s": 1.4183,
    "runs": 2,
    "reports": [],
    "mode": "native",
@@ -340,9 +394,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 1.0794,
-   "flint_s": 1.0817,
-   "flint_cold_s": 1.1588,
+   "python_s": 1.1013,
+   "flint_s": 1.0968,
+   "flint_cold_s": 13.1066,
    "runs": 1,
    "reports": [
     {
@@ -359,7 +413,13 @@
         "int",
         "?"
        ],
-       "how": "python: argument 5 is an empty list"
+       "how": "python: argument 5 is an empty list",
+       "code": "F-EMPTY-ARG",
+       "at": [
+        70,
+        5
+       ],
+       "py_s": 0.0151
       },
       {
        "function": "main",
@@ -368,7 +428,8 @@
         "int",
         "dict[str, int]"
        ],
-       "how": "native"
+       "how": "native",
+       "py_s": 0.0
       },
       {
        "function": "main",
@@ -376,7 +437,8 @@
        "sig": [
         "dict[str, list[int]]"
        ],
-       "how": "native"
+       "how": "native",
+       "py_s": 0.0
       },
       {
        "function": "main",
@@ -387,7 +449,13 @@
         "?",
         "dict[str, int]"
        ],
-       "how": "python: argument 3 is a Random"
+       "how": "python: argument 3 is a Random",
+       "code": "F-RANDOM-ARG",
+       "at": [
+        98,
+        5
+       ],
+       "py_s": 0.0011
       },
       {
        "function": "wins_at",
@@ -401,7 +469,13 @@
         "int",
         "int"
        ],
-       "how": "python: a native call costs more than it saves (1.8 us native, 0.4 us in Python)"
+       "how": "python: a native call costs more than it saves (4.9 us native, 0.7 us in Python)",
+       "code": "F-QUICK-CALL",
+       "at": [
+        35,
+        9
+       ],
+       "py_s": 0.0
       },
       {
        "function": "drop",
@@ -411,7 +485,13 @@
         "int",
         "int"
        ],
-       "how": "python: drop() changes a container it was given"
+       "how": "python: drop() changes a container it was given",
+       "code": "F-MUTATES-ARG",
+       "at": [
+        17,
+        1
+       ],
+       "py_s": 0.2261
       },
       {
        "function": "legal_moves",
@@ -419,7 +499,13 @@
        "sig": [
         "list[list[int]]"
        ],
-       "how": "python: a native call costs more than it saves (1.7 us native, 0.4 us in Python)"
+       "how": "python: a native call costs more than it saves (5.0 us native, 0.9 us in Python)",
+       "code": "F-QUICK-CALL",
+       "at": [
+        13,
+        1
+       ],
+       "py_s": 0.0439
       },
       {
        "function": "lookahead_bot",
@@ -429,19 +515,37 @@
         "int",
         "?"
        ],
-       "how": "python: argument 3 is a Random"
+       "how": "python: argument 3 is a Random",
+       "code": "F-RANDOM-ARG",
+       "at": [
+        58,
+        1
+       ],
+       "py_s": 4.7001
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 100: *args unpacking is not in Flint v0"
+       "how": "python: line 100: *args unpacking is not in Flint v0",
+       "code": "F-STAR-ARGS",
+       "at": [
+        100,
+        20
+       ],
+       "py_s": 3.3545
       },
       {
        "function": "new_board",
        "loop_line": null,
        "sig": [],
-       "how": "python: a native call costs more than it saves (1.6 us native, 0.5 us in Python)"
+       "how": "python: a native call costs more than it saves (3.4 us native, 0.8 us in Python)",
+       "code": "F-QUICK-CALL",
+       "at": [
+        9,
+        1
+       ],
+       "py_s": 0.0009
       },
       {
        "function": "play",
@@ -451,7 +555,13 @@
         "?",
         "?"
        ],
-       "how": "python: argument 1 is a function"
+       "how": "python: argument 1 is a function",
+       "code": "F-FN-VALUE",
+       "at": [
+        78,
+        1
+       ],
+       "py_s": 1.2693
       },
       {
        "function": "undo",
@@ -460,7 +570,13 @@
         "list[list[int]]",
         "int"
        ],
-       "how": "python: undo() changes a container it was given"
+       "how": "python: undo() changes a container it was given",
+       "code": "F-MUTATES-ARG",
+       "at": [
+        25,
+        1
+       ],
+       "py_s": 0.2693
       },
       {
        "function": "wins_at",
@@ -471,9 +587,16 @@
         "int",
         "int"
        ],
-       "how": "python: a native call costs more than it saves (5.6 us native, 0.9 us in Python)"
+       "how": "python: a native call costs more than it saves (11.6 us native, 4.1 us in Python)",
+       "code": "F-QUICK-CALL",
+       "at": [
+        32,
+        1
+       ],
+       "py_s": 3.1767
       }
-     ]
+     ],
+     "hybrid_code": "F-STAR-ARGS"
     }
    ],
    "mode": "hybrid",
@@ -494,9 +617,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0271,
-   "flint_s": 0.0328,
-   "flint_cold_s": 0.0417,
+   "python_s": 0.027,
+   "flint_s": 0.0272,
+   "flint_cold_s": 1.1672,
    "runs": 1,
    "reports": [
     {
@@ -509,9 +632,16 @@
        "sig": [
         "str"
        ],
-       "how": "python: a native call costs more than it saves (2.9 us native, 1.2 us in Python)"
+       "how": "python: a native call costs more than it saves (3.4 us native, 2.2 us in Python)",
+       "code": "F-QUICK-CALL",
+       "at": [
+        14,
+        1
+       ],
+       "py_s": 0.0016
       }
-     ]
+     ],
+     "hybrid_code": "F-OPEN-KWARGS"
     }
    ],
    "mode": "hybrid",
@@ -526,8 +656,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0179,
-   "flint_s_x1": 0.021,
+   "python_s_x1": 0.0156,
+   "flint_s_x1": 0.0211,
    "rerun_why_scaled": []
   },
   {
@@ -543,9 +673,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.1122,
-   "flint_s": 0.1196,
-   "flint_cold_s": 0.0473,
+   "python_s": 0.1116,
+   "flint_s": 0.1181,
+   "flint_cold_s": 0.045,
    "runs": 1,
    "reports": [
     {
@@ -556,9 +686,16 @@
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 17: sorted() of a Python value is not in Flint v0"
+       "how": "python: line 18: sorted() of a Python value is not in Flint v0",
+       "code": "F-PY-VALUE",
+       "at": [
+        18,
+        13
+       ],
+       "py_s": 0.0112
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     }
    ],
    "mode": "hybrid",
@@ -567,8 +704,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0283,
-   "flint_s_x1": 0.0295,
+   "python_s_x1": 0.0257,
+   "flint_s_x1": 0.0277,
    "rerun_why_scaled": []
   },
   {
@@ -584,15 +721,16 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.2998,
-   "flint_s": 0.301,
-   "flint_cold_s": 0.0606,
+   "python_s": 0.2979,
+   "flint_s": 0.3003,
+   "flint_cold_s": 0.0608,
    "runs": 1,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "country_summary.py:11: name __file__ is not defined",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-MODULE-DUNDER"
     }
    ],
    "mode": "hybrid",
@@ -612,8 +750,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0445,
-   "flint_s_x1": 0.0453,
+   "python_s_x1": 0.0438,
+   "flint_s_x1": 0.045,
    "rerun_why_scaled": []
   },
   {
@@ -629,8 +767,8 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0143,
-   "flint_s": 0.0161,
+   "python_s": 0.0121,
+   "flint_s": 0.0139,
    "flint_cold_s": 0.0345,
    "runs": 1,
    "reports": [
@@ -645,7 +783,13 @@
         "list[str]",
         "?"
        ],
-       "how": "python: argument 2 is a list holding a tuple holding a list_iterator"
+       "how": "python: argument 2 is a list holding a tuple holding a list_iterator",
+       "code": "F-OBJECT-ARG",
+       "at": [
+        28,
+        5
+       ],
+       "py_s": 0.0
       },
       {
        "function": "visit",
@@ -653,9 +797,16 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 25: reads global color (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 25: reads global color (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-CONTAINER",
+       "at": [
+        25,
+        5
+       ],
+       "py_s": 0.001
       }
-     ]
+     ],
+     "hybrid_code": "F-MIXED-TYPES"
     }
    ],
    "mode": "hybrid",
@@ -697,15 +848,16 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0261,
-   "flint_s": 0.026,
-   "flint_cold_s": 0.0397,
+   "python_s": 0.024,
+   "flint_s": 0.0249,
+   "flint_cold_s": 0.0384,
    "runs": 1,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "best3of6.py:7: sorted() of a Python value is not in Flint v0",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-PY-VALUE"
     }
    ],
    "mode": "hybrid",
@@ -742,9 +894,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0709,
-   "flint_s": 0.081,
-   "flint_cold_s": 0.2138,
+   "python_s": 0.0745,
+   "flint_s": 0.074,
+   "flint_cold_s": 2.0136,
    "runs": 1,
    "reports": [
     {
@@ -757,13 +909,25 @@
        "sig": [
         "int"
        ],
-       "how": "python: a native call costs more than it saves (2.3 us native, 1.1 us in Python)"
+       "how": "python: a native call costs more than it saves (2.5 us native, 1.3 us in Python)",
+       "code": "F-QUICK-CALL",
+       "at": [
+        12,
+        1
+       ],
+       "py_s": 0.0012
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 56: name int is not defined"
+       "how": "python: line 56: name int is not defined",
+       "code": "F-BUILTIN-VALUE",
+       "at": [
+        56,
+        32
+       ],
+       "py_s": 1.8022
       },
       {
        "function": "scan",
@@ -771,9 +935,16 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 22: nested functions are not in Flint v0"
+       "how": "python: line 22: nested functions are not in Flint v0",
+       "code": "F-NESTED-FN",
+       "at": [
+        22,
+        5
+       ],
+       "py_s": 0.0079
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     }
    ],
    "mode": "hybrid",
@@ -788,8 +959,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0265,
-   "flint_s_x1": 0.0265,
+   "python_s_x1": 0.0243,
+   "flint_s_x1": 0.0268,
    "rerun_why_scaled": []
   },
   {
@@ -805,15 +976,16 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.2989,
-   "flint_s": 0.3118,
-   "flint_cold_s": 0.3318,
+   "python_s": 0.2931,
+   "flint_s": 0.2939,
+   "flint_cold_s": 0.309,
    "runs": 1,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "epidemic.py:0: uses Python libraries",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-PY-LIBRARY"
     }
    ],
    "mode": "hybrid",
@@ -845,9 +1017,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.2519,
-   "flint_s": 0.2485,
-   "flint_cold_s": 0.0631,
+   "python_s": 0.2441,
+   "flint_s": 0.2511,
+   "flint_cold_s": 0.0606,
    "runs": 1,
    "reports": [
     {
@@ -860,7 +1032,13 @@
        "sig": [
         "?"
        ],
-       "how": "python: argument 1 is a defaultdict"
+       "how": "python: argument 1 is a defaultdict",
+       "code": "F-COLLECTION-ARG",
+       "at": [
+        40,
+        5
+       ],
+       "py_s": 0.0
       },
       {
        "function": "main",
@@ -870,15 +1048,28 @@
         "?",
         "int"
        ],
-       "how": "python: argument 1 is a Counter"
+       "how": "python: argument 1 is a Counter",
+       "code": "F-COLLECTION-ARG",
+       "at": [
+        46,
+        9
+       ],
+       "py_s": 0.0
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 21: a Python value meets a Flint str"
+       "how": "python: line 22: a Python value meets a Flint str",
+       "code": "F-PY-VALUE",
+       "at": [
+        22,
+        10
+       ],
+       "py_s": 0.026
       }
-     ]
+     ],
+     "hybrid_code": "F-PY-VALUE"
     }
    ],
    "mode": "hybrid",
@@ -887,8 +1078,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0446,
-   "flint_s_x1": 0.0445,
+   "python_s_x1": 0.0412,
+   "flint_s_x1": 0.0422,
    "rerun_why_scaled": []
   },
   {
@@ -914,30 +1105,34 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.1247,
-   "flint_s": 0.1264,
-   "flint_cold_s": 0.1601,
+   "python_s": 0.1178,
+   "flint_s": 0.1286,
+   "flint_cold_s": 2.7349,
    "runs": 6,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "expenses.py:17: name __file__ is not defined",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
      "hybrid_why": "expenses.py:17: name __file__ is not defined",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
      "hybrid_why": "expenses.py:17: name __file__ is not defined",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
      "hybrid_why": "expenses.py:17: name __file__ is not defined",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
@@ -949,7 +1144,8 @@
        "sig": [
         "list[dict[str, str]]"
        ],
-       "how": "native"
+       "how": "native",
+       "py_s": 0.0
       },
       {
        "function": "cmd_list",
@@ -957,9 +1153,16 @@
        "sig": [
         "?"
        ],
-       "how": "python: argument 1 is a Namespace"
+       "how": "python: argument 1 is a Namespace",
+       "code": "F-NAMESPACE-ARG",
+       "at": [
+        47,
+        1
+       ],
+       "py_s": 2.5386
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
@@ -971,9 +1174,16 @@
        "sig": [
         "?"
        ],
-       "how": "python: argument 1 is a Namespace"
+       "how": "python: argument 1 is a Namespace",
+       "code": "F-NAMESPACE-ARG",
+       "at": [
+        56,
+        1
+       ],
+       "py_s": 0.0011
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     }
    ],
    "mode": "hybrid",
@@ -994,9 +1204,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0441,
-   "flint_s": 0.0439,
-   "flint_cold_s": 0.0336,
+   "python_s": 0.0419,
+   "flint_s": 0.0446,
+   "flint_cold_s": 0.0368,
    "runs": 1,
    "reports": [
     {
@@ -1010,7 +1220,13 @@
         "str",
         "list[str]"
        ],
-       "how": "python: __flint_route_L35() changes a container it was given"
+       "how": "python: __flint_route_L35() changes a container it was given",
+       "code": "F-MUTATES-ARG",
+       "at": [
+        35,
+        5
+       ],
+       "py_s": 0.0
       },
       {
        "function": "route",
@@ -1018,9 +1234,16 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 36: reads global nxt (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 36: reads global nxt (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-CONTAINER",
+       "at": [
+        36,
+        17
+       ],
+       "py_s": 0.0006
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     }
    ],
    "mode": "hybrid",
@@ -1045,8 +1268,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0172,
-   "flint_s_x1": 0.0201,
+   "python_s_x1": 0.0177,
+   "flint_s_x1": 0.0186,
    "rerun_why_scaled": []
   },
   {
@@ -1062,9 +1285,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0138,
-   "flint_s": 0.0154,
-   "flint_cold_s": 0.0335,
+   "python_s": 0.0135,
+   "flint_s": 0.0193,
+   "flint_cold_s": 1.7154,
    "runs": 1,
    "reports": [
     {
@@ -1082,7 +1305,13 @@
         "set[tuple[int, int]]",
         "int"
        ],
-       "how": "python: argument 4 is a deque"
+       "how": "python: argument 4 is a deque",
+       "code": "F-COLLECTION-ARG",
+       "at": [
+        11,
+        5
+       ],
+       "py_s": 0.0028
       },
       {
        "function": "main",
@@ -1093,15 +1322,28 @@
         "?",
         "?"
        ],
-       "how": "python: argument 3 is a deque"
+       "how": "python: argument 3 is a deque",
+       "code": "F-COLLECTION-ARG",
+       "at": [
+        8,
+        5
+       ],
+       "py_s": 0.0001
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "native, but a call fell back to python (wrong number of arguments)"
+       "how": "native, but a call fell back to python (wrong number of arguments)",
+       "code": "F-ARITY",
+       "at": [
+        3,
+        1
+       ],
+       "py_s": 0.0083
       }
-     ]
+     ],
+     "hybrid_code": "F-STAR-ARGS"
     }
    ],
    "mode": "hybrid",
@@ -1122,15 +1364,16 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0215,
-   "flint_s": 0.0223,
-   "flint_cold_s": 0.0343,
+   "python_s": 0.0211,
+   "flint_s": 0.0229,
+   "flint_cold_s": 0.0372,
    "runs": 1,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "recommend.py:14: open(encoding=...) is not in Flint v0",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-OPEN-KWARGS"
     }
    ],
    "mode": "hybrid",
@@ -1150,8 +1393,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0208,
-   "flint_s_x1": 0.0218,
+   "python_s_x1": 0.0212,
+   "flint_s_x1": 0.0221,
    "rerun_why_scaled": []
   },
   {
@@ -1167,9 +1410,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0423,
+   "python_s": 0.0437,
    "flint_s": 0.0446,
-   "flint_cold_s": 0.0533,
+   "flint_cold_s": 0.9065,
    "runs": 1,
    "reports": [
     {
@@ -1182,15 +1425,28 @@
        "sig": [
         "float"
        ],
-       "how": "python: a native call costs more than it saves (0.9 us native, 0.2 us in Python)"
+       "how": "python: a native call costs more than it saves (0.8 us native, 0.3 us in Python)",
+       "code": "F-QUICK-CALL",
+       "at": [
+        17,
+        1
+       ],
+       "py_s": 0.0011
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 26: a Python value meets a Flint str"
+       "how": "python: line 26: a Python value meets a Flint str",
+       "code": "F-PY-VALUE",
+       "at": [
+        26,
+        54
+       ],
+       "py_s": 0.8662
       }
-     ]
+     ],
+     "hybrid_code": "F-PY-VALUE"
     }
    ],
    "mode": "hybrid",
@@ -1199,8 +1455,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0323,
-   "flint_s_x1": 0.034,
+   "python_s_x1": 0.0328,
+   "flint_s_x1": 0.0367,
    "rerun_why_scaled": []
   },
   {
@@ -1216,9 +1472,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 3.7293,
-   "flint_s": 3.7677,
-   "flint_cold_s": 0.3945,
+   "python_s": 3.6533,
+   "flint_s": 3.7508,
+   "flint_cold_s": 0.4032,
    "runs": 1,
    "reports": [
     {
@@ -1233,7 +1489,13 @@
         "list[tuple[int, int, tuple[int]]]",
         "int"
        ],
-       "how": "python: __flint_build_codes_L14() changes a container it was given"
+       "how": "python: __flint_build_codes_L14() changes a container it was given",
+       "code": "F-MUTATES-ARG",
+       "at": [
+        14,
+        5
+       ],
+       "py_s": 0.0001
       },
       {
        "function": "decompress",
@@ -1244,7 +1506,13 @@
         "int",
         "int"
        ],
-       "how": "python: argument 2 is an empty dict"
+       "how": "python: argument 2 is an empty dict",
+       "code": "F-EMPTY-ARG",
+       "at": [
+        38,
+        5
+       ],
+       "py_s": 0.0
       },
       {
        "function": "decompress",
@@ -1255,7 +1523,13 @@
         "?",
         "dict[str, int]"
        ],
-       "how": "python: argument 3 is a bytearray"
+       "how": "python: argument 3 is a bytearray",
+       "code": "F-BYTEARRAY-ARG",
+       "at": [
+        48,
+        5
+       ],
+       "py_s": 0.2681
       },
       {
        "function": "build_codes",
@@ -1263,7 +1537,13 @@
        "sig": [
         "?"
        ],
-       "how": "python: argument 1 is a Counter"
+       "how": "python: argument 1 is a Counter",
+       "code": "F-COLLECTION-ARG",
+       "at": [
+        7,
+        1
+       ],
+       "py_s": 0.0014
       },
       {
        "function": "build_codes",
@@ -1271,7 +1551,13 @@
        "sig": [
         "dict[int, int]"
        ],
-       "how": "python: line 21: type mismatch: tuple[int] vs tuple[int, int]"
+       "how": "python: line 19: type mismatch: tuple[int] vs tuple[int, int]",
+       "code": "F-MIXED-TYPES",
+       "at": [
+        19,
+        9
+       ],
+       "py_s": 0.0014
       },
       {
        "function": "compress",
@@ -1279,7 +1565,13 @@
        "sig": [
         "bytes"
        ],
-       "how": "python: line 25: bytes.join needs bytes"
+       "how": "python: line 26: bytes.join needs bytes",
+       "code": "F-TYPE-OP",
+       "at": [
+        26,
+        45
+       ],
+       "py_s": 0.0804
       },
       {
        "function": "decompress",
@@ -1287,9 +1579,16 @@
        "sig": [
         "bytes"
        ],
-       "how": "python: line 38: an int is needed here, not a py"
+       "how": "python: line 38: an int is needed here, not a py",
+       "code": "F-PY-VALUE",
+       "at": [
+        38,
+        20
+       ],
+       "py_s": 0.0088
       }
-     ]
+     ],
+     "hybrid_code": "F-TYPE-OP"
     }
    ],
    "mode": "hybrid",
@@ -1304,8 +1603,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.3759,
-   "flint_s_x1": 0.3907,
+   "python_s_x1": 0.3846,
+   "flint_s_x1": 0.3867,
    "rerun_why_scaled": []
   },
   {
@@ -1321,15 +1620,16 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 1.1037,
-   "flint_s": 1.0529,
-   "flint_cold_s": 0.1514,
+   "python_s": 0.8779,
+   "flint_s": 0.993,
+   "flint_cold_s": 0.1426,
    "runs": 1,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "generate_invoices.py:14: lambda is only allowed as key= or as the function given to map()",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-LAMBDA"
     }
    ],
    "mode": "hybrid",
@@ -1374,8 +1674,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.092,
-   "flint_s_x1": 0.1076,
+   "python_s_x1": 0.1004,
+   "flint_s_x1": 0.0966,
    "rerun_why_scaled": []
   },
   {
@@ -1391,9 +1691,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.045,
-   "flint_s": 0.0188,
-   "flint_cold_s": 0.8843,
+   "python_s": 0.042,
+   "flint_s": 0.0214,
+   "flint_cold_s": 3.6004,
    "runs": 1,
    "reports": [],
    "mode": "native",
@@ -1414,9 +1714,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.3864,
-   "flint_s": 0.3895,
-   "flint_cold_s": 0.0863,
+   "python_s": 0.3763,
+   "flint_s": 0.3794,
+   "flint_cold_s": 0.0762,
    "runs": 1,
    "reports": [
     {
@@ -1429,15 +1729,28 @@
        "sig": [
         "?"
        ],
-       "how": "python: argument 1 is a Parser"
+       "how": "python: argument 1 is a Parser",
+       "code": "F-OBJECT-ARG",
+       "at": [
+        204,
+        5
+       ],
+       "py_s": 0.0
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 195: a Python value meets a Flint str"
+       "how": "python: line 195: a Python value meets a Flint str",
+       "code": "F-PY-VALUE",
+       "at": [
+        195,
+        50
+       ],
+       "py_s": 0.0363
       }
-     ]
+     ],
+     "hybrid_code": "F-INHERIT"
     }
    ],
    "mode": "hybrid",
@@ -1472,8 +1785,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0515,
-   "flint_s_x1": 0.0536,
+   "python_s_x1": 0.049,
+   "flint_s_x1": 0.0511,
    "rerun_why_scaled": []
   },
   {
@@ -1489,15 +1802,16 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.031,
-   "flint_s": 0.0319,
-   "flint_cold_s": 0.0524,
+   "python_s": 0.0279,
+   "flint_s": 0.0302,
+   "flint_cold_s": 0.0507,
    "runs": 1,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "ladder.py:28: type mismatch: none vs str",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-NONE"
     }
    ],
    "mode": "hybrid",
@@ -1544,9 +1858,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 1.0559,
-   "flint_s": 1.0449,
-   "flint_cold_s": 0.1083,
+   "python_s": 0.9983,
+   "flint_s": 1.0474,
+   "flint_cold_s": 0.776,
    "runs": 1,
    "reports": [
     {
@@ -1559,7 +1873,8 @@
        "sig": [
         "list[float]"
        ],
-       "how": "native"
+       "how": "native",
+       "py_s": 0.0
       },
       {
        "function": "main",
@@ -1571,7 +1886,13 @@
         "float",
         "list[float]"
        ],
-       "how": "python: __flint_main_L47() changes a container it was given"
+       "how": "python: __flint_main_L47() changes a container it was given",
+       "code": "F-MUTATES-ARG",
+       "at": [
+        47,
+        5
+       ],
+       "py_s": 0.0164
       },
       {
        "function": "main",
@@ -1583,15 +1904,28 @@
         "int",
         "float"
        ],
-       "how": "python: argument 1 is a Namespace"
+       "how": "python: argument 1 is a Namespace",
+       "code": "F-NAMESPACE-ARG",
+       "at": [
+        50,
+        5
+       ],
+       "py_s": 0.0
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 20: name int is not defined"
+       "how": "python: line 20: name int is not defined",
+       "code": "F-BUILTIN-VALUE",
+       "at": [
+        20,
+        39
+       ],
+       "py_s": 0.7182
       }
-     ]
+     ],
+     "hybrid_code": "F-BUILTIN-VALUE"
     }
    ],
    "mode": "hybrid",
@@ -1600,8 +1934,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0871,
-   "flint_s_x1": 0.1015,
+   "python_s_x1": 0.0844,
+   "flint_s_x1": 0.0935,
    "rerun_why_scaled": []
   },
   {
@@ -1617,9 +1951,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 18.5482,
-   "flint_s": 1.2716,
-   "flint_cold_s": 1.2905,
+   "python_s": 18.7694,
+   "flint_s": 1.2673,
+   "flint_cold_s": 2.3959,
    "runs": 1,
    "reports": [
     {
@@ -1633,13 +1967,20 @@
         "str",
         "str"
        ],
-       "how": "native"
+       "how": "native",
+       "py_s": 0.0
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 45: cannot unpack a py"
+       "how": "python: line 45: cannot unpack a py",
+       "code": "F-PY-VALUE",
+       "at": [
+        45,
+        9
+       ],
+       "py_s": 1.1168
       },
       {
        "function": "read_fasta",
@@ -1647,9 +1988,11 @@
        "sig": [
         "str"
        ],
-       "how": "native"
+       "how": "native",
+       "py_s": 0.0
       }
-     ]
+     ],
+     "hybrid_code": "F-PY-VALUE"
     }
    ],
    "mode": "hybrid",
@@ -1670,15 +2013,16 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.4646,
-   "flint_s": 0.4571,
-   "flint_cold_s": 0.0768,
+   "python_s": 0.4622,
+   "flint_s": 0.447,
+   "flint_cold_s": 0.079,
    "runs": 1,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "fines.py:16: a Python value meets a Flint str",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-PY-VALUE"
     }
    ],
    "mode": "hybrid",
@@ -1698,8 +2042,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0635,
-   "flint_s_x1": 0.0629,
+   "python_s_x1": 0.0624,
+   "flint_s_x1": 0.0634,
    "rerun_why_scaled": []
   },
   {
@@ -1715,9 +2059,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.1114,
-   "flint_s": 0.0575,
-   "flint_cold_s": 0.0694,
+   "python_s": 0.1112,
+   "flint_s": 0.0571,
+   "flint_cold_s": 1.2768,
    "runs": 1,
    "reports": [
     {
@@ -1732,7 +2076,8 @@
         "set[tuple[int, int]]",
         "int"
        ],
-       "how": "native"
+       "how": "native",
+       "py_s": 0.0
       },
       {
        "function": "run",
@@ -1742,7 +2087,13 @@
         "str",
         "int"
        ],
-       "how": "python: argument 1 is an empty set"
+       "how": "python: argument 1 is an empty set",
+       "code": "F-EMPTY-ARG",
+       "at": [
+        6,
+        5
+       ],
+       "py_s": 0.0001
       },
       {
        "function": "run",
@@ -1750,9 +2101,16 @@
        "sig": [
         "str"
        ],
-       "how": "native, but a call fell back to python (wrong number of arguments)"
+       "how": "native, but a call fell back to python (wrong number of arguments)",
+       "code": "F-ARITY",
+       "at": [
+        4,
+        1
+       ],
+       "py_s": 0.5695
       }
-     ]
+     ],
+     "hybrid_code": "F-STAR-ARGS"
     }
    ],
    "mode": "hybrid",
@@ -1773,15 +2131,16 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.02,
-   "flint_s": 0.0218,
-   "flint_cold_s": 0.0372,
+   "python_s": 0.0186,
+   "flint_s": 0.0207,
+   "flint_cold_s": 0.0374,
    "runs": 1,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "check_links.py:10: sorted() of a Python value is not in Flint v0",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-PY-VALUE"
     }
    ],
    "mode": "hybrid",
@@ -1808,9 +2167,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.4047,
-   "flint_s": 0.3686,
-   "flint_cold_s": 0.0773,
+   "python_s": 0.3814,
+   "flint_s": 0.3645,
+   "flint_cold_s": 0.0764,
    "runs": 1,
    "reports": [
     {
@@ -1824,7 +2183,13 @@
         "?",
         "int"
        ],
-       "how": "python: argument 1 is a Counter"
+       "how": "python: argument 1 is a Counter",
+       "code": "F-COLLECTION-ARG",
+       "at": [
+        45,
+        5
+       ],
+       "py_s": 0.0002
       },
       {
        "function": "log_files",
@@ -1832,15 +2197,28 @@
        "sig": [
         "list[str]"
        ],
-       "how": "python: line 19: YieldFrom expressions are not in Flint v0"
+       "how": "python: line 19: YieldFrom expressions are not in Flint v0",
+       "code": "F-GENERATOR",
+       "at": [
+        19,
+        13
+       ],
+       "py_s": 0.0002
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 29: open(errors=...) is not in Flint v0"
+       "how": "python: line 29: open(errors=...) is not in Flint v0",
+       "code": "F-OPEN-KWARGS",
+       "at": [
+        29,
+        14
+       ],
+       "py_s": 0.0355
       }
-     ]
+     ],
+     "hybrid_code": "F-OPEN-KWARGS"
     }
    ],
    "mode": "hybrid",
@@ -1849,8 +2227,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0533,
-   "flint_s_x1": 0.0566,
+   "python_s_x1": 0.0534,
+   "flint_s_x1": 0.0542,
    "rerun_why_scaled": []
   },
   {
@@ -1866,9 +2244,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.4611,
-   "flint_s": 0.4652,
-   "flint_cold_s": 0.4797,
+   "python_s": 0.4575,
+   "flint_s": 0.4693,
+   "flint_cold_s": 1.0715,
    "runs": 1,
    "reports": [
     {
@@ -1881,7 +2259,8 @@
        "sig": [
         "str"
        ],
-       "how": "native"
+       "how": "native",
+       "py_s": 0.0
       },
       {
        "function": "matmul",
@@ -1890,9 +2269,16 @@
         "list[list[int]]",
         "list[list[int]]"
        ],
-       "how": "python: line 8: *args unpacking is not in Flint v0"
+       "how": "python: line 8: *args unpacking is not in Flint v0",
+       "code": "F-STAR-ARGS",
+       "at": [
+        8,
+        19
+       ],
+       "py_s": 0.4391
       }
-     ]
+     ],
+     "hybrid_code": "F-STAR-ARGS"
     }
    ],
    "mode": "hybrid",
@@ -1919,9 +2305,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0148,
-   "flint_s": 0.0166,
-   "flint_cold_s": 0.0334,
+   "python_s": 0.0158,
+   "flint_s": 0.0161,
+   "flint_cold_s": 0.0356,
    "runs": 1,
    "reports": [
     {
@@ -1934,9 +2320,16 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 8: lambda is only allowed as key= or as the function given to map()"
+       "how": "python: line 8: lambda is only allowed as key= or as the function given to map()",
+       "code": "F-LAMBDA",
+       "at": [
+        8,
+        12
+       ],
+       "py_s": 0.0027
       }
-     ]
+     ],
+     "hybrid_code": "F-LAMBDA"
     }
    ],
    "mode": "hybrid",
@@ -1957,9 +2350,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.7216,
-   "flint_s": 0.1824,
-   "flint_cold_s": 0.8083,
+   "python_s": 0.7044,
+   "flint_s": 0.1761,
+   "flint_cold_s": 0.4967,
    "runs": 1,
    "reports": [],
    "mode": "native",
@@ -1968,8 +2361,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0765,
-   "flint_s_x1": 0.0284,
+   "python_s_x1": 0.0761,
+   "flint_s_x1": 0.0282,
    "rerun_why_scaled": []
   },
   {
@@ -1985,9 +2378,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0176,
-   "flint_s": 0.0181,
-   "flint_cold_s": 0.036,
+   "python_s": 0.0154,
+   "flint_s": 0.0173,
+   "flint_cold_s": 0.0372,
    "runs": 1,
    "reports": [
     {
@@ -2001,15 +2394,28 @@
         "dict[str, list[tuple[int, int]]]",
         "int"
        ],
-       "how": "python: line 35: reads global DAYS (a list, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 34: reads global DAYS (a list, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-CONTAINER",
+       "at": [
+        34,
+        14
+       ],
+       "py_s": 0.0
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 18: reads global DAYS (a list, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 18: reads global DAYS (a list, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-CONTAINER",
+       "at": [
+        18,
+        28
+       ],
+       "py_s": 0.0031
       }
-     ]
+     ],
+     "hybrid_code": "F-OPEN-KWARGS"
     }
    ],
    "mode": "hybrid",
@@ -2030,9 +2436,9 @@
    ],
    "deterministic": false,
    "identical": true,
-   "python_s": 0.7598,
-   "flint_s": 0.7263,
-   "flint_cold_s": 0.7661,
+   "python_s": 0.7574,
+   "flint_s": 0.7231,
+   "flint_cold_s": 1.0766,
    "runs": 1,
    "reports": [
     {
@@ -2048,13 +2454,25 @@
         "int",
         "int"
        ],
-       "how": "python: argument 2 is a Random"
+       "how": "python: argument 2 is a Random",
+       "code": "F-RANDOM-ARG",
+       "at": [
+        21,
+        5
+       ],
+       "py_s": 0.2523
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 22: next() of a list[int] is not in Flint v0"
+       "how": "python: line 13: next() of a list[int] is not in Flint v0",
+       "code": "F-NEXT",
+       "at": [
+        13,
+        14
+       ],
+       "py_s": 0.0008
       },
       {
        "function": "play",
@@ -2062,9 +2480,16 @@
        "sig": [
         "?"
        ],
-       "how": "python: argument 1 is a Random"
+       "how": "python: argument 1 is a Random",
+       "code": "F-RANDOM-ARG",
+       "at": [
+        7,
+        1
+       ],
+       "py_s": 0.7884
       }
-     ]
+     ],
+     "hybrid_code": "F-NEXT"
     }
    ],
    "mode": "hybrid",
@@ -2085,9 +2510,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 1.6263,
-   "flint_s": 1.5928,
-   "flint_cold_s": 1.6051,
+   "python_s": 1.581,
+   "flint_s": 1.5974,
+   "flint_cold_s": 1.5913,
    "runs": 1,
    "reports": [
     {
@@ -2105,7 +2530,13 @@
         "?",
         "?"
        ],
-       "how": "python: argument 1 is a ndarray"
+       "how": "python: argument 1 is a ndarray",
+       "code": "F-NDARRAY-ARG",
+       "at": [
+        38,
+        5
+       ],
+       "py_s": 1.5255
       },
       {
        "function": "load",
@@ -2113,7 +2544,13 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 16: a list[list[float]] passed to Python code is a copy there, so a change on either side would be lost; this runs in CPython"
+       "how": "python: line 16: a list[list[float]] passed to Python code is a copy there, so a change on either side would be lost; this runs in CPython",
+       "code": "F-PY-CONTAINER-ARG",
+       "at": [
+        16,
+        18
+       ],
+       "py_s": 0.0006
       },
       {
        "function": "main",
@@ -2121,9 +2558,16 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 35: Slice expressions are not in Flint v0"
+       "how": "python: line 20: Slice expressions are not in Flint v0",
+       "code": "F-UNSUPPORTED",
+       "at": [
+        20,
+        17
+       ],
+       "py_s": 0.0033
       }
-     ]
+     ],
+     "hybrid_code": "F-STAR-ARGS"
     }
    ],
    "mode": "hybrid",
@@ -2144,15 +2588,16 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.4632,
-   "flint_s": 0.4618,
-   "flint_cold_s": 0.079,
+   "python_s": 0.4574,
+   "flint_s": 0.4555,
+   "flint_cold_s": 0.0804,
    "runs": 1,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "payroll.py:12: open(encoding=...) is not in Flint v0",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-OPEN-KWARGS"
     }
    ],
    "mode": "hybrid",
@@ -2177,8 +2622,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0628,
-   "flint_s_x1": 0.0645,
+   "python_s_x1": 0.0644,
+   "flint_s_x1": 0.064,
    "rerun_why_scaled": []
   },
   {
@@ -2194,9 +2639,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0205,
-   "flint_s": 0.0227,
-   "flint_cold_s": 0.0496,
+   "python_s": 0.02,
+   "flint_s": 0.0216,
+   "flint_cold_s": 0.0548,
    "runs": 1,
    "reports": [
     {
@@ -2210,13 +2655,25 @@
         "str",
         "str"
        ],
-       "how": "python: line 46: `in` of a py in a tuple[str, str, str, str] is not in Flint v0"
+       "how": "python: line 47: `in` of a py in a tuple[str, str, str, str] is not in Flint v0",
+       "code": "F-PY-VALUE",
+       "at": [
+        47,
+        9
+       ],
+       "py_s": 0.0005
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 62: set() of a Python value is not in Flint v0"
+       "how": "python: line 63: set() of a Python value is not in Flint v0",
+       "code": "F-PY-VALUE",
+       "at": [
+        63,
+        41
+       ],
+       "py_s": 0.006
       },
       {
        "function": "sha256",
@@ -2224,7 +2681,13 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 23: iter() with 2 arguments is not in Flint v0"
+       "how": "python: line 23: iter() with 2 arguments is not in Flint v0",
+       "code": "F-ITER-SENTINEL",
+       "at": [
+        23,
+        22
+       ],
+       "py_s": 0.0005
       },
       {
        "function": "walk",
@@ -2233,9 +2696,16 @@
         "str",
         "set[str]"
        ],
-       "how": "python: line 29: cannot unpack a py"
+       "how": "python: line 29: cannot unpack a py",
+       "code": "F-PY-VALUE",
+       "at": [
+        29,
+        9
+       ],
+       "py_s": 0.0005
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     }
    ],
    "mode": "hybrid",
@@ -2256,9 +2726,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.6874,
-   "flint_s": 0.6906,
-   "flint_cold_s": 0.1044,
+   "python_s": 0.6711,
+   "flint_s": 0.6739,
+   "flint_cold_s": 0.1196,
    "runs": 1,
    "reports": [
     {
@@ -2271,7 +2741,13 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 47: reads global RANKS (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 11: reads global RANKS (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-CONTAINER",
+       "at": [
+        11,
+        14
+       ],
+       "py_s": 0.0166
       },
       {
        "function": "score",
@@ -2279,9 +2755,16 @@
        "sig": [
         "list[str]"
        ],
-       "how": "python: line 11: reads global RANKS (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 11: reads global RANKS (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-CONTAINER",
+       "at": [
+        11,
+        14
+       ],
+       "py_s": 0.0667
       }
-     ]
+     ],
+     "hybrid_code": "F-LATE-IMPORT"
     }
    ],
    "mode": "hybrid",
@@ -2296,7 +2779,7 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0821,
+   "python_s_x1": 0.0806,
    "flint_s_x1": 0.0816,
    "rerun_why_scaled": []
   },
@@ -2313,9 +2796,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.1717,
-   "flint_s": 0.1714,
-   "flint_cold_s": 0.19,
+   "python_s": 0.1707,
+   "flint_s": 0.1704,
+   "flint_cold_s": 0.191,
    "runs": 1,
    "reports": [
     {
@@ -2328,9 +2811,16 @@
        "sig": [
         "int"
        ],
-       "how": "python: line 8: nested functions are not in Flint v0"
+       "how": "python: line 8: nested functions are not in Flint v0",
+       "code": "F-NESTED-FN",
+       "at": [
+        8,
+        5
+       ],
+       "py_s": 0.1584
       }
-     ]
+     ],
+     "hybrid_code": "F-NESTED-FN"
     }
    ],
    "mode": "hybrid",
@@ -2362,15 +2852,16 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.3227,
-   "flint_s": 0.3283,
-   "flint_cold_s": 0.0632,
+   "python_s": 0.3344,
+   "flint_s": 0.3067,
+   "flint_cold_s": 0.0658,
    "runs": 1,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "ratelimit.py:13: name float is not defined",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-BUILTIN-VALUE"
     }
    ],
    "mode": "hybrid",
@@ -2395,8 +2886,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0477,
-   "flint_s_x1": 0.0508,
+   "python_s_x1": 0.0463,
+   "flint_s_x1": 0.0479,
    "rerun_why_scaled": []
   },
   {
@@ -2412,9 +2903,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0302,
-   "flint_s": 0.0307,
-   "flint_cold_s": 0.0404,
+   "python_s": 0.026,
+   "flint_s": 0.0275,
+   "flint_cold_s": 0.7556,
    "runs": 1,
    "reports": [
     {
@@ -2428,7 +2919,13 @@
         "str",
         "str"
        ],
-       "how": "python: line 15: open(newline=...) is not in Flint v0"
+       "how": "python: line 15: open(newline=...) is not in Flint v0",
+       "code": "F-OPEN-KWARGS",
+       "at": [
+        15,
+        10
+       ],
+       "py_s": 0.0008
       },
       {
        "function": "show",
@@ -2437,9 +2934,11 @@
         "dict[str, list[dict[str, str]]]",
         "str"
        ],
-       "how": "native"
+       "how": "native",
+       "py_s": 0.0
       }
-     ]
+     ],
+     "hybrid_code": "F-LAMBDA"
     }
    ],
    "mode": "hybrid",
@@ -2464,8 +2963,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0195,
-   "flint_s_x1": 0.0222,
+   "python_s_x1": 0.0175,
+   "flint_s_x1": 0.0179,
    "rerun_why_scaled": []
   },
   {
@@ -2481,15 +2980,16 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.293,
-   "flint_s": 0.3007,
-   "flint_cold_s": 0.0588,
+   "python_s": 0.2885,
+   "flint_s": 0.2925,
+   "flint_cold_s": 0.0608,
    "runs": 1,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "analyze_reviews.py:11: defaultdict factory must be int, float, str, list or set",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-CALL-FORM"
     }
    ],
    "mode": "hybrid",
@@ -2519,8 +3019,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0443,
-   "flint_s_x1": 0.0458,
+   "python_s_x1": 0.0435,
+   "flint_s_x1": 0.045,
    "rerun_why_scaled": []
   },
   {
@@ -2538,9 +3038,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.6775,
-   "flint_s": 0.6959,
-   "flint_cold_s": 0.133,
+   "python_s": 0.6786,
+   "flint_s": 0.6841,
+   "flint_cold_s": 0.1673,
    "runs": 2,
    "reports": [
     {
@@ -2557,7 +3057,13 @@
         "int",
         "bool"
        ],
-       "how": "python: argument 2 is a PosixPath"
+       "how": "python: argument 2 is a PosixPath",
+       "code": "F-PATH-ARG",
+       "at": [
+        31,
+        5
+       ],
+       "py_s": 0.0149
       },
       {
        "function": "parse",
@@ -2566,13 +3072,25 @@
         "str",
         "int"
        ],
-       "how": "python: line 22: reads global VALUES (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 21: reads global VALUES (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-CONTAINER",
+       "at": [
+        21,
+        13
+       ],
+       "py_s": 0.0
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 28: reads global CANONICAL (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 17: reads global CANONICAL (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-LIBRARY",
+       "at": [
+        17,
+        21
+       ],
+       "py_s": 0.0009
       },
       {
        "function": "parse",
@@ -2580,9 +3098,16 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 17: reads global CANONICAL (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 17: reads global CANONICAL (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-LIBRARY",
+       "at": [
+        17,
+        21
+       ],
+       "py_s": 0.0368
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
@@ -2598,7 +3123,13 @@
         "int",
         "bool"
        ],
-       "how": "python: argument 2 is a PosixPath"
+       "how": "python: argument 2 is a PosixPath",
+       "code": "F-PATH-ARG",
+       "at": [
+        31,
+        5
+       ],
+       "py_s": 0.0143
       },
       {
        "function": "parse",
@@ -2607,13 +3138,25 @@
         "str",
         "int"
        ],
-       "how": "python: line 22: reads global VALUES (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 21: reads global VALUES (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-CONTAINER",
+       "at": [
+        21,
+        13
+       ],
+       "py_s": 0.0
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 28: reads global CANONICAL (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 17: reads global CANONICAL (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-LIBRARY",
+       "at": [
+        17,
+        21
+       ],
+       "py_s": 0.0014
       },
       {
        "function": "parse",
@@ -2621,9 +3164,16 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 17: reads global CANONICAL (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 17: reads global CANONICAL (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-LIBRARY",
+       "at": [
+        17,
+        21
+       ],
+       "py_s": 0.0376
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     }
    ],
    "mode": "hybrid",
@@ -2632,8 +3182,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.1021,
-   "flint_s_x1": 0.1039,
+   "python_s_x1": 0.0996,
+   "flint_s_x1": 0.1034,
    "rerun_why_scaled": []
   },
   {
@@ -2649,9 +3199,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.2167,
-   "flint_s": 0.2113,
-   "flint_cold_s": 0.0551,
+   "python_s": 0.2125,
+   "flint_s": 0.2182,
+   "flint_cold_s": 0.0593,
    "runs": 1,
    "reports": [
     {
@@ -2667,13 +3217,25 @@
         "list[str]",
         "?"
        ],
-       "how": "python: argument 1 is an empty dict"
+       "how": "python: argument 1 is an empty dict",
+       "code": "F-EMPTY-ARG",
+       "at": [
+        28,
+        5
+       ],
+       "py_s": 0.0027
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 25: open(encoding=...) is not in Flint v0"
+       "how": "python: line 25: open(encoding=...) is not in Flint v0",
+       "code": "F-OPEN-KWARGS",
+       "at": [
+        25,
+        10
+       ],
+       "py_s": 0.0018
       },
       {
        "function": "slugify",
@@ -2681,9 +3243,16 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 14: reads global SPECIAL (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 14: reads global SPECIAL (a dict, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-CONTAINER",
+       "at": [
+        14,
+        17
+       ],
+       "py_s": 0.0207
       }
-     ]
+     ],
+     "hybrid_code": "F-OPEN-KWARGS"
     }
    ],
    "mode": "hybrid",
@@ -2692,8 +3261,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0372,
-   "flint_s_x1": 0.0387,
+   "python_s_x1": 0.0369,
+   "flint_s_x1": 0.0389,
    "rerun_why_scaled": []
   },
   {
@@ -2709,9 +3278,9 @@
    ],
    "deterministic": false,
    "identical": true,
-   "python_s": 12.8037,
-   "flint_s": 10.4007,
-   "flint_cold_s": 0.7548,
+   "python_s": 12.4333,
+   "flint_s": 9.997,
+   "flint_cold_s": 1.2476,
    "runs": 1,
    "reports": [
     {
@@ -2727,7 +3296,13 @@
         "list[int]",
         "bool"
        ],
-       "how": "python: line 93: merge_sort is a function; Flint v0 only calls functions, it does not pass them around"
+       "how": "python: line 92: merge_sort is a function; Flint v0 only calls functions, it does not pass them around",
+       "code": "F-FN-VALUE",
+       "at": [
+        92,
+        37
+       ],
+       "py_s": 0.5054
       },
       {
        "function": "quicksort",
@@ -2736,7 +3311,13 @@
         "list[int]",
         "list[tuple[int, int]]"
        ],
-       "how": "python: __flint_quicksort_L33() changes a container it was given"
+       "how": "python: __flint_quicksort_L33() changes a container it was given",
+       "code": "F-MUTATES-ARG",
+       "at": [
+        33,
+        5
+       ],
+       "py_s": 0.2748
       },
       {
        "function": "heapsort",
@@ -2744,13 +3325,25 @@
        "sig": [
         "list[int]"
        ],
-       "how": "python: heapsort() changes a container it was given"
+       "how": "python: heapsort() changes a container it was given",
+       "code": "F-MUTATES-ARG",
+       "at": [
+        52,
+        1
+       ],
+       "py_s": 0.3303
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 80: a Python value meets a Flint str"
+       "how": "python: line 80: a Python value meets a Flint str",
+       "code": "F-PY-VALUE",
+       "at": [
+        80,
+        50
+       ],
+       "py_s": 0.0
       },
       {
        "function": "merge_sort",
@@ -2758,7 +3351,8 @@
        "sig": [
         "list[int]"
        ],
-       "how": "native"
+       "how": "native",
+       "py_s": 0.0
       },
       {
        "function": "quicksort",
@@ -2766,9 +3360,16 @@
        "sig": [
         "list[int]"
        ],
-       "how": "python: line 36: an int is needed here, not a py"
+       "how": "python: line 36: an int is needed here, not a py",
+       "code": "F-PY-VALUE",
+       "at": [
+        36,
+        17
+       ],
+       "py_s": 0.0038
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     }
    ],
    "mode": "hybrid",
@@ -2783,8 +3384,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.9119,
-   "flint_s_x1": 0.7431,
+   "python_s_x1": 0.9124,
+   "flint_s_x1": 0.74,
    "rerun_why_scaled": []
   },
   {
@@ -2800,9 +3401,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 12.3487,
-   "flint_s": 2.5673,
-   "flint_cold_s": 3.4747,
+   "python_s": 12.3061,
+   "flint_s": 2.5054,
+   "flint_cold_s": 3.1778,
    "runs": 1,
    "reports": [],
    "mode": "native",
@@ -2823,9 +3424,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0128,
-   "flint_s": 0.0151,
-   "flint_cold_s": 0.7222,
+   "python_s": 0.0122,
+   "flint_s": 0.0148,
+   "flint_cold_s": 0.966,
    "runs": 1,
    "reports": [
     {
@@ -2840,7 +3441,13 @@
         "int",
         "tuple[int, int, int]"
        ],
-       "how": "python: __flint_ways_L5() changes a container it was given"
+       "how": "python: __flint_ways_L5() changes a container it was given",
+       "code": "F-MUTATES-ARG",
+       "at": [
+        5,
+        5
+       ],
+       "py_s": 0.0003
       },
       {
        "function": "ways",
@@ -2848,9 +3455,16 @@
        "sig": [
         "int"
        ],
-       "how": "native, but a call fell back to python (wrong number of arguments)"
+       "how": "native, but a call fell back to python (wrong number of arguments)",
+       "code": "F-ARITY",
+       "at": [
+        3,
+        1
+       ],
+       "py_s": 0.0014
       }
-     ]
+     ],
+     "rerun_code": "F-BIGINT"
     }
    ],
    "mode": "native, reran in CPython",
@@ -2873,9 +3487,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.3398,
-   "flint_s": 0.3424,
-   "flint_cold_s": 0.0648,
+   "python_s": 0.3365,
+   "flint_s": 0.3384,
+   "flint_cold_s": 0.0697,
    "runs": 1,
    "reports": [
     {
@@ -2889,7 +3503,13 @@
         "?",
         "str"
        ],
-       "how": "python: argument 1 is an empty list"
+       "how": "python: argument 1 is an empty list",
+       "code": "F-EMPTY-ARG",
+       "at": [
+        36,
+        5
+       ],
+       "py_s": 0.0007
       },
       {
        "function": "solve",
@@ -2899,13 +3519,25 @@
         "?",
         "list[int]"
        ],
-       "how": "python: argument 1 is None"
+       "how": "python: argument 1 is None",
+       "code": "F-NONE",
+       "at": [
+        15,
+        5
+       ],
+       "py_s": 0.0017
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 36: reads global PEERS (a list, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 17: reads global PEERS (a list, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-CONTAINER",
+       "at": [
+        17,
+        35
+       ],
+       "py_s": 0.0011
       },
       {
        "function": "solve",
@@ -2913,9 +3545,16 @@
        "sig": [
         "list[int]"
        ],
-       "how": "python: solve() changes a container it was given"
+       "how": "python: solve() changes a container it was given",
+       "code": "F-MUTATES-ARG",
+       "at": [
+        13,
+        1
+       ],
+       "py_s": 0.0296
       }
-     ]
+     ],
+     "hybrid_code": "F-NONE"
     }
    ],
    "mode": "hybrid",
@@ -2930,8 +3569,8 @@
    ],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0418,
-   "flint_s_x1": 0.0434,
+   "python_s_x1": 0.0411,
+   "flint_s_x1": 0.0438,
    "rerun_why_scaled": []
   },
   {
@@ -2947,9 +3586,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.3164,
+   "python_s": 0.3157,
    "flint_s": 0.3181,
-   "flint_cold_s": 0.3423,
+   "flint_cold_s": 0.5361,
    "runs": 1,
    "reports": [
     {
@@ -2962,19 +3601,37 @@
        "sig": [
         "list[str]"
        ],
-       "how": "python: value() is decorated"
+       "how": "python: value() is decorated",
+       "code": "F-DECORATOR",
+       "at": [
+        56,
+        5
+       ],
+       "py_s": 0.0048
       },
       {
        "function": "explore",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 20: nested functions are not in Flint v0"
+       "how": "python: line 20: nested functions are not in Flint v0",
+       "code": "F-NESTED-FN",
+       "at": [
+        20,
+        5
+       ],
+       "py_s": 0.2626
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: value() is decorated"
+       "how": "python: value() is decorated",
+       "code": "F-DECORATOR",
+       "at": [
+        47,
+        1
+       ],
+       "py_s": 0.005
       },
       {
        "function": "winner",
@@ -2982,9 +3639,16 @@
        "sig": [
         "str"
        ],
-       "how": "python: line 9: reads global LINES (a list, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 9: reads global LINES (a list, which native code may not share with Python); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-CONTAINER",
+       "at": [
+        9,
+        20
+       ],
+       "py_s": 0.23
       }
-     ]
+     ],
+     "hybrid_code": "F-WEB"
     }
    ],
    "mode": "hybrid",
@@ -3011,9 +3675,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.0562,
-   "flint_s": 0.0571,
-   "flint_cold_s": 0.0405,
+   "python_s": 0.0539,
+   "flint_s": 0.0566,
+   "flint_cold_s": 0.0422,
    "runs": 1,
    "reports": [
     {
@@ -3029,7 +3693,13 @@
         "?",
         "?"
        ],
-       "how": "python: argument 2 is an empty list"
+       "how": "python: argument 2 is an empty list",
+       "code": "F-EMPTY-ARG",
+       "at": [
+        43,
+        5
+       ],
+       "py_s": 0.0043
       },
       {
        "function": "build_toc",
@@ -3037,7 +3707,13 @@
        "sig": [
         "list[str]"
        ],
-       "how": "python: line 42: reads global FENCE (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 24: reads global FENCE (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-LIBRARY",
+       "at": [
+        24,
+        13
+       ],
+       "py_s": 0.0012
       },
       {
        "function": "headings",
@@ -3045,9 +3721,16 @@
        "sig": [
         "list[str]"
        ],
-       "how": "python: line 24: reads global FENCE (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code"
+       "how": "python: line 24: reads global FENCE (a Pattern); only int, float, str and bool globals, and tuples of them, reach native code",
+       "code": "F-GLOBAL-LIBRARY",
+       "at": [
+        24,
+        13
+       ],
+       "py_s": 0.0005
       }
-     ]
+     ],
+     "hybrid_code": "F-NONE"
     }
    ],
    "mode": "hybrid",
@@ -3056,8 +3739,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0213,
-   "flint_s_x1": 0.0233,
+   "python_s_x1": 0.0211,
+   "flint_s_x1": 0.0222,
    "rerun_why_scaled": []
   },
   {
@@ -3087,30 +3770,34 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.1698,
-   "flint_s": 0.1713,
-   "flint_cold_s": 0.2342,
+   "python_s": 0.1499,
+   "flint_s": 0.1683,
+   "flint_cold_s": 0.2419,
    "runs": 8,
    "reports": [
     {
      "rerun_why": null,
      "hybrid_why": "todo.py:18: name __file__ is not defined",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
      "hybrid_why": "todo.py:18: name __file__ is not defined",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
      "hybrid_why": "todo.py:18: name __file__ is not defined",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
      "hybrid_why": "todo.py:18: name __file__ is not defined",
-     "functions": []
+     "functions": [],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
@@ -3122,9 +3809,16 @@
        "sig": [
         "?"
        ],
-       "how": "python: argument 1 is a Namespace"
+       "how": "python: argument 1 is a Namespace",
+       "code": "F-NAMESPACE-ARG",
+       "at": [
+        60,
+        1
+       ],
+       "py_s": 0.0013
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
@@ -3137,9 +3831,16 @@
         "dict[str, int]",
         "int"
        ],
-       "how": "python: line 44: cannot loop over a int"
+       "how": "python: line 44: cannot loop over a int",
+       "code": "F-TYPE-OP",
+       "at": [
+        44,
+        14
+       ],
+       "py_s": 0.0002
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
@@ -3152,9 +3853,16 @@
         "dict[str, int]",
         "int"
        ],
-       "how": "python: line 44: cannot loop over a int"
+       "how": "python: line 44: cannot loop over a int",
+       "code": "F-TYPE-OP",
+       "at": [
+        44,
+        14
+       ],
+       "py_s": 0.0006
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
@@ -3166,9 +3874,16 @@
        "sig": [
         "?"
        ],
-       "how": "python: argument 1 is a Namespace"
+       "how": "python: argument 1 is a Namespace",
+       "code": "F-NAMESPACE-ARG",
+       "at": [
+        60,
+        1
+       ],
+       "py_s": 0.0013
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     }
    ],
    "mode": "hybrid",
@@ -3189,9 +3904,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 6.2471,
-   "flint_s": 6.2131,
-   "flint_cold_s": 6.2246,
+   "python_s": 6.152,
+   "flint_s": 6.1517,
+   "flint_cold_s": 6.136,
    "runs": 1,
    "reports": [
     {
@@ -3205,7 +3920,13 @@
         "list[int]",
         "?"
        ],
-       "how": "python: argument 2 is a ndarray"
+       "how": "python: argument 2 is a ndarray",
+       "code": "F-NDARRAY-ARG",
+       "at": [
+        16,
+        5
+       ],
+       "py_s": 0.0033
       },
       {
        "function": "or_opt",
@@ -3214,7 +3935,13 @@
         "bool",
         "?"
        ],
-       "how": "python: argument 2 is a ndarray"
+       "how": "python: argument 2 is a ndarray",
+       "code": "F-NDARRAY-ARG",
+       "at": [
+        38,
+        5
+       ],
+       "py_s": 5.3855
       },
       {
        "function": "two_opt",
@@ -3224,7 +3951,13 @@
         "?",
         "?"
        ],
-       "how": "python: argument 2 is a ndarray"
+       "how": "python: argument 2 is a ndarray",
+       "code": "F-NDARRAY-ARG",
+       "at": [
+        23,
+        5
+       ],
+       "py_s": 0.5605
       },
       {
        "function": "local",
@@ -3232,13 +3965,25 @@
        "sig": [
         "?"
        ],
-       "how": "python: argument 1 is a ndarray"
+       "how": "python: argument 1 is a ndarray",
+       "code": "F-NDARRAY-ARG",
+       "at": [
+        59,
+        1
+       ],
+       "py_s": 0.0011
       },
       {
        "function": "nn",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 15: name bool is not defined"
+       "how": "python: line 15: name bool is not defined",
+       "code": "F-BUILTIN-VALUE",
+       "at": [
+        15,
+        21
+       ],
+       "py_s": 0.0007
       },
       {
        "function": "or_opt",
@@ -3246,7 +3991,13 @@
        "sig": [
         "?"
        ],
-       "how": "python: argument 1 is a ndarray"
+       "how": "python: argument 1 is a ndarray",
+       "code": "F-NDARRAY-ARG",
+       "at": [
+        36,
+        1
+       ],
+       "py_s": 0.0028
       },
       {
        "function": "two_opt",
@@ -3254,9 +4005,16 @@
        "sig": [
         "?"
        ],
-       "how": "python: argument 1 is a ndarray"
+       "how": "python: argument 1 is a ndarray",
+       "code": "F-NDARRAY-ARG",
+       "at": [
+        20,
+        1
+       ],
+       "py_s": 0.0017
       }
-     ]
+     ],
+     "hybrid_code": "F-OPEN-KWARGS"
     }
    ],
    "mode": "hybrid",
@@ -3293,9 +4051,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.1044,
-   "flint_s": 0.098,
-   "flint_cold_s": 0.0563,
+   "python_s": 0.0923,
+   "flint_s": 0.0978,
+   "flint_cold_s": 0.0496,
    "runs": 1,
    "reports": [
     {
@@ -3309,15 +4067,28 @@
         "list[tuple[int, int, int, str]]",
         "int"
        ],
-       "how": "python: line 26: nested {} inside a format spec is not in Flint v0"
+       "how": "python: line 25: nested {} inside a format spec is not in Flint v0",
+       "code": "F-FORMAT",
+       "at": [
+        25,
+        25
+       ],
+       "py_s": 0.0
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 19: sorted() of a Python value is not in Flint v0"
+       "how": "python: line 19: sorted() of a Python value is not in Flint v0",
+       "code": "F-PY-VALUE",
+       "at": [
+        19,
+        13
+       ],
+       "py_s": 0.0108
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     }
    ],
    "mode": "hybrid",
@@ -3326,8 +4097,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0319,
-   "flint_s_x1": 0.0323,
+   "python_s_x1": 0.0273,
+   "flint_s_x1": 0.0291,
    "rerun_why_scaled": []
   },
   {
@@ -3345,9 +4116,9 @@
    ],
    "deterministic": true,
    "identical": true,
-   "python_s": 0.399,
-   "flint_s": 0.3991,
-   "flint_cold_s": 0.0997,
+   "python_s": 0.4016,
+   "flint_s": 0.3954,
+   "flint_cold_s": 0.1026,
    "runs": 2,
    "reports": [
     {
@@ -3361,7 +4132,13 @@
         "?",
         "?"
        ],
-       "how": "python: argument 1 is a Counter"
+       "how": "python: argument 1 is a Counter",
+       "code": "F-COLLECTION-ARG",
+       "at": [
+        43,
+        5
+       ],
+       "py_s": 0.0171
       },
       {
        "function": "main",
@@ -3370,15 +4147,28 @@
         "?",
         "?"
        ],
-       "how": "python: argument 1 is a Namespace"
+       "how": "python: argument 1 is a Namespace",
+       "code": "F-NAMESPACE-ARG",
+       "at": [
+        50,
+        5
+       ],
+       "py_s": 0.0001
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 33: name int is not defined"
+       "how": "python: line 33: name int is not defined",
+       "code": "F-BUILTIN-VALUE",
+       "at": [
+        33,
+        31
+       ],
+       "py_s": 0.0017
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     },
     {
      "rerun_why": null,
@@ -3391,7 +4181,13 @@
         "?",
         "?"
        ],
-       "how": "python: argument 1 is a Counter"
+       "how": "python: argument 1 is a Counter",
+       "code": "F-COLLECTION-ARG",
+       "at": [
+        43,
+        5
+       ],
+       "py_s": 0.0171
       },
       {
        "function": "main",
@@ -3400,15 +4196,28 @@
         "?",
         "?"
        ],
-       "how": "python: argument 1 is a Namespace"
+       "how": "python: argument 1 is a Namespace",
+       "code": "F-NAMESPACE-ARG",
+       "at": [
+        50,
+        5
+       ],
+       "py_s": 0.0001
       },
       {
        "function": "main",
        "loop_line": null,
        "sig": [],
-       "how": "python: line 33: name int is not defined"
+       "how": "python: line 33: name int is not defined",
+       "code": "F-BUILTIN-VALUE",
+       "at": [
+        33,
+        31
+       ],
+       "py_s": 0.0031
       }
-     ]
+     ],
+     "hybrid_code": "F-MODULE-DUNDER"
     }
    ],
    "mode": "hybrid",
@@ -3417,8 +4226,8 @@
    "static": [],
    "scale": 10,
    "identical_scaled": true,
-   "python_s_x1": 0.0755,
-   "flint_s_x1": 0.0785,
+   "python_s_x1": 0.0747,
+   "flint_s_x1": 0.0779,
    "rerun_why_scaled": []
   }
  ]
