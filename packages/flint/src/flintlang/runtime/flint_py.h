@@ -34,8 +34,13 @@ inline void py_init() {
   if (Py_IsInitialized()) return;
   Py_InitializeEx(0);
   if (const char* venv = getenv("VIRTUAL_ENV")) {
-    std::string code = "import sys, glob\nfor p in glob.glob(r'''" + std::string(venv) +
-                       "/lib/python*/site-packages'''):\n    sys.path.insert(0, p)\n";
+#ifdef _WIN32
+    const char* site = "/Lib/site-packages";
+#else
+    const char* site = "/lib/python*/site-packages";
+#endif
+    std::string code = "import sys, glob\nfor p in glob.glob(r'''" + std::string(venv) + site +
+                       "'''):\n    sys.path.insert(0, p)\n";
     PyRun_SimpleString(code.c_str());
   }
 }

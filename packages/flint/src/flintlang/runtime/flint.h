@@ -21,9 +21,32 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
-#include <pthread.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+// Only the C runtime's own headers: <windows.h> defines macros (min, max, small, ERROR, ...) that
+// would collide with names in generated code.
+#include <fcntl.h>
+#include <io.h>
+#include <process.h>
+extern "C" __declspec(dllimport) unsigned int __stdcall GetACP(void);
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
+#endif
+// glibc, macOS and the BSDs have memmem; Windows' C runtimes do not.
+inline void* memmem(const void* h, size_t hn, const void* n, size_t nn) {
+  if (nn == 0) return (void*)h;
+  const char *p = (const char*)h, *end = p + hn, *q = (const char*)n;
+  for (; (size_t)(end - p) >= nn; p++) {
+    p = (const char*)memchr(p, q[0], (size_t)(end - p) - nn + 1);
+    if (!p) return nullptr;
+    if (!memcmp(p, q, nn)) return (void*)p;
+  }
+  return nullptr;
+}
+#else
+#include <pthread.h>
 #include <unistd.h>
+#endif
 
 using i64 = int64_t;
 constexpr i64 NOARG = INT64_MIN;  // an omitted slice bound
@@ -104,6 +127,22 @@ inline void flush_out() {
   g_out.clear();
 }
 inline void maybe_flush() { if (g_out.size() > g_flush_at) flush_out(); }
+// Text written to stdout from g_out[from] on. On Windows a native binary's stdout is in binary mode
+// (so sys.stdout.buffer writes bytes unchanged) and text gets Python's "\n" -> "\r\n" here.
+inline void out_text(std::string& o, size_t from) {
+#if defined(_WIN32) && !defined(FLINT_EXT)
+  size_t n = 0;
+  for (size_t i = from; i < o.size(); i++) n += o[i] == '\n';
+  if (!n) return;
+  o.resize(o.size() + n);
+  for (size_t i = o.size() - n, j = o.size(); i-- > from;) {
+    o[--j] = o[i];
+    if (o[i] == '\n') o[--j] = '\r';
+  }
+#else
+  (void)o; (void)from;
+#endif
+}
 
 // A Python exception raised by native code: its type's name, str() of it, and the repr of the argument
 // it was raised with (empty for errors Flint raises itself, whose argument is their message, or a
@@ -1566,14 +1605,17 @@ template <class T> void put(std::string& o, const Deque<T>& q) {
 template <class... A> void pr(Str sep, Str end, bool err, const A&... a) {
   std::string tmp;
   std::string& o = err ? tmp : g_out;
+  size_t from = o.size();
   bool first = true;
   auto one = [&](const auto& x) { if (!first) put(o, sep); first = false; put(o, x); };
   (one(a), ...);
   put(o, end);
+  if (!err) out_text(o, from);  // stderr stays in text mode: the C runtime adds its \r
   if (err) { flush_out(); g_committed = true; fwrite(tmp.data(), 1, tmp.size(), stderr); }
   else maybe_flush();
 }
-inline void out_write(Str s) { put(g_out, s); maybe_flush(); }
+inline void out_write(Str s) { size_t from = g_out.size(); put(g_out, s); out_text(g_out, from); maybe_flush(); }
+inline void out_write(Bytes s) { g_out.append(s.p, (size_t)s.n); maybe_flush(); }  // sys.stdout.buffer.write
 
 template <class T> Str to_str(const T& x) { std::string o; put(o, x); return mkstr(o); }
 inline Str to_str(Str s) { return s; }
@@ -1853,7 +1895,11 @@ inline void load_in() {
   char* b = (char*)malloc(cap);
   while (true) {
     if (n == cap) { cap *= 2; b = (char*)realloc(b, cap); }
+#ifdef _WIN32
+    int r = _read(0, b + n, (unsigned)std::min(cap - n, (size_t)1 << 30));
+#else
     ssize_t r = read(0, b + n, cap - n);
+#endif
     if (r <= 0) break;
     n += (size_t)r;
   }
@@ -1875,12 +1921,17 @@ inline Str text_of(Str raw, const char* where) {
 inline Str g_text;
 inline i64 g_tpos = 0;
 inline bool g_text_ready = false;
-// sys.stdin keeps \r as it is (its newline mode is "\n" on POSIX); lines end at \n.
+// sys.stdin keeps \r as it is (its newline mode is "\n" on POSIX); lines end at \n. On Windows it
+// has universal newlines, as files do.
 inline void text_in() {
   if (g_text_ready) return;
   load_in();
+#ifdef _WIN32
+  g_text = text_of(g_in, "text on stdin that is not valid UTF-8");
+#else
   check_text(g_in.p, g_in.n, "text on stdin that is not valid UTF-8");
   g_text = g_in;
+#endif
   g_text_ready = true;
 }
 inline Str line_at(Str buf, i64& pos) {
@@ -1989,7 +2040,8 @@ inline File f_open(Str path, Str mode) {
     r.f->binary = m.find('b') != std::string::npos;
     r.f->writer = true;
     if (m.find('a') != std::string::npos) g_committed = true;  // appending twice would not be the same
-    r.f->w = fopen(p.c_str(), m.find('a') != std::string::npos ? "ab" : "wb");
+    // text mode: on Windows the C runtime writes \n as \r\n, as Python's text files do
+    r.f->w = fopen(p.c_str(), m.find('a') != std::string::npos ? (r.f->binary ? "ab" : "a") : (r.f->binary ? "wb" : "w"));
     if (!r.f->w) open_error(path, errno);
     return r;
   }
@@ -3132,7 +3184,9 @@ inline Set<Str> set_from(Str s) { Set<Str> r; r.update(s); return r; }
 
 inline List<Str> g_argv;
 #include <clocale>
+#ifndef _WIN32
 #include <langinfo.h>
+#endif
 // Python encodes and decodes its standard streams and files as UTF-8 here: a UTF-8 locale, the C or POSIX
 // locale (UTF-8 mode), or PYTHONUTF8=1; and PYTHONIOENCODING, if set, names UTF-8. Anything else is CPython's.
 inline bool utf8_name(std::string e) {
@@ -3146,6 +3200,9 @@ inline bool utf8_env() {
   const char* mode = getenv("PYTHONUTF8");
   bool good;
   if (mode && !strcmp(mode, "1")) good = true;
+#ifdef _WIN32
+  else good = GetACP() == 65001;  // Python's locale encoding there is the ANSI code page
+#else
   else {
     const char* was = setlocale(LC_CTYPE, nullptr);
     std::string keep = was ? was : "C";
@@ -3155,6 +3212,7 @@ inline bool utf8_env() {
     bool posix = name == "C" || name == "POSIX";
     good = utf8_name(cs) || (posix && !mode && !getenv("PYTHONCOERCECLOCALE"));
   }
+#endif
   const char* io = getenv("PYTHONIOENCODING");
   if (io && *io && *io != ':' && !utf8_name(io)) good = false;
   ok = good;
@@ -3162,13 +3220,40 @@ inline bool utf8_env() {
 }
 
 inline void set_argv(int argc, char** argv) {
+#if defined(_WIN32) && !defined(FLINT_EXT)
+  // Python reads and writes the bytes of stdin and stdout itself; see out_text() and text_in().
+  _setmode(0, _O_BINARY);
+  _setmode(1, _O_BINARY);
+#endif
   for (int i = 0; i < argc; i++) g_argv.append(Str(argv[i], (i64)strlen(argv[i])));
   for (int i = 1; i < argc; i++) check_text(argv[i], (i64)strlen(argv[i]), "arguments that are not valid UTF-8");
 }
 
 #if !defined(FLINT_EXT) && !defined(__EMSCRIPTEN__)
+#ifdef _WIN32
+// One argument of a Windows command line, quoted so that the C runtime's parser gives it back unchanged.
+inline std::string win_quote(const std::string& a) {
+  if (!a.empty() && a.find_first_of(" \t\n\v\"") == std::string::npos) return a;
+  std::string o = "\"";
+  size_t bs = 0;
+  for (char c : a) {
+    if (c == '\\') { bs++; continue; }
+    o.append(c == '"' ? bs * 2 + 1 : bs, '\\');
+    bs = 0;
+    o += c;
+  }
+  o.append(bs * 2, '\\');
+  return o + "\"";
+}
+inline void set_env(const char* k, const char* v) { _putenv_s(k, v); }
+inline void unset_env(const char* k) { _putenv_s(k, ""); }
+#else
+inline void set_env(const char* k, const char* v) { setenv(k, v, 1); }
+inline void unset_env(const char* k) { unsetenv(k); }
+#endif
 // `flint run` passes FLINT_RERUN = "<python>\n<script>\n<pythonpath>". The rerun gets the same argv and
-// the same stdin: whatever this process read is replayed from a temporary file.
+// the same stdin: whatever this process read is replayed from a temporary file. Windows has no exec, so
+// there the rerun is a child process, and its exit code is this one's.
 inline void rerun_in_python(const char* why) {
   const char* spec = getenv("FLINT_RERUN");
   if (!spec || g_committed) return;
@@ -3177,6 +3262,22 @@ inline void rerun_in_python(const char* why) {
   if (b == std::string::npos) return;
   std::string py = sp.substr(0, a), script = sp.substr(a + 1, b - a - 1), path = sp.substr(b + 1);
   if (g_loaded) {
+#ifdef _WIN32
+    const char* td = getenv("TEMP");
+    std::string t = std::string(td && *td ? td : ".") + "\\flint-stdin-XXXXXX";
+    if (_mktemp_s(t.data(), t.size() + 1) != 0) return;
+    // _O_TEMPORARY: deleted once the last handle, the rerun's stdin, is closed
+    int fd = _open(t.c_str(), _O_CREAT | _O_EXCL | _O_RDWR | _O_BINARY | _O_TEMPORARY, _S_IREAD | _S_IWRITE);
+    if (fd < 0) return;
+    for (i64 off = 0; off < g_in.n;) {
+      int w = _write(fd, g_in.p + off, (unsigned)std::min<i64>(g_in.n - off, (i64)1 << 30));
+      if (w <= 0) { _close(fd); return; }
+      off += w;
+    }
+    _lseek(fd, 0, SEEK_SET);
+    _dup2(fd, 0);
+    _close(fd);
+#else
     const char* td = getenv("TMPDIR");
     std::string t = std::string(td && *td ? td : "/tmp") + "/flint-stdin-XXXXXX";
     int fd = mkstemp(t.data());
@@ -3190,19 +3291,35 @@ inline void rerun_in_python(const char* why) {
     lseek(fd, 0, SEEK_SET);
     dup2(fd, 0);
     close(fd);
+#endif
   }
   if (!path.empty()) {
+#ifdef _WIN32
+    const char* sep = ";";
+#else
+    const char* sep = ":";
+#endif
     const char* old = getenv("PYTHONPATH");
-    setenv("PYTHONPATH", (old && *old ? path + ":" + old : path).c_str(), 1);
+    set_env("PYTHONPATH", (old && *old ? path + sep + old : path).c_str());
   }
-  setenv("FLINT_RERUN_WHY", why, 1);
-  unsetenv("FLINT_RERUN");
+  set_env("FLINT_RERUN_WHY", why);
+  unset_env("FLINT_RERUN");
   std::vector<std::string> args = {py, "-c", "import sys; from flintlang.hybrid import main; main(sys.argv[1:])", script};
   for (i64 i = 1; i < len(g_argv); i++) args.push_back(std::string(g_argv[i].p, (size_t)g_argv[i].n));
+#ifdef _WIN32
+  for (auto& x : args) x = win_quote(x);
+  std::vector<const char*> av;
+  for (auto& x : args) av.push_back(x.c_str());
+  av.push_back(nullptr);
+  fflush(stderr);
+  intptr_t code = _spawnv(_P_WAIT, py.c_str(), av.data());
+  if (code != -1) _exit((int)code);  // as exec would: nothing of this process runs on
+#else
   std::vector<char*> av;
   for (auto& x : args) av.push_back(x.data());
   av.push_back(nullptr);
   execv(py.c_str(), av.data());  // only returns on failure: then the caller reports the error
+#endif
 }
 #endif
 
@@ -3223,6 +3340,10 @@ inline int flint_start() {
   flush_out();
   return 0;
 #endif
+#ifdef _WIN32
+  // No thread: the linker reserves 1 GB of stack for the main thread instead (compiler.platform_flags).
+  if (getenv("FLINT_RERUN")) g_flush_at = (size_t)64 << 20;
+#else
   // 1 GB of stack is virtual until touched, but some Linux setups refuse a thread that
   // large. Step down rather than fail, and run on this thread if no thread will start.
   for (size_t stack : {(size_t)1 << 30, (size_t)256 << 20, (size_t)64 << 20, (size_t)8 << 20}) {
@@ -3239,6 +3360,7 @@ inline int flint_start() {
       return 0;
     }
   }
+#endif
   flint_main_caught();
   flush_out();
   return 0;
