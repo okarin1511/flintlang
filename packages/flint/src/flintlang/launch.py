@@ -26,6 +26,25 @@ SOURCES = ("compiler.py", "hybrid.py", "outline.py", "unidata.py", "launch.py",
            os.path.join("runtime", "flint.h"), os.path.join("runtime", "flint_py.h"))
 
 
+def execv(path, args):
+    """os.execv(path, args). Windows has no exec that keeps the process (its os.execv starts a new one
+    and this one exits at once, so whoever waits on it sees neither the output's end nor the exit code):
+    there the program runs as a child process, and its exit code becomes this one's."""
+    if sys.platform != "win32":
+        os.execv(path, args)
+    import subprocess
+    sys.stdout.flush()
+    sys.stderr.flush()
+    p = subprocess.Popen(args, executable=path)
+    while True:
+        try:
+            code = p.wait()
+            break
+        except KeyboardInterrupt:  # the console sent Ctrl+C to both; the child decides how it ends
+            continue
+    os._exit(code - (1 << 32) if code >= 1 << 31 else code)  # an NTSTATUS such as 0xC0000005 is a DWORD
+
+
 def _sha1(s):
     try:
         from _sha1 import sha1  # the builtin module: loads in microseconds, unlike OpenSSL's hashlib
@@ -187,7 +206,7 @@ def fast_run(argv):
     if how == "native" and os.path.exists(what) and rerun is None:
         # As compiler.main: if the native run meets something only CPython does exactly, it starts over in CPython.
         os.environ["FLINT_RERUN"] = f"{py}\n{os.path.abspath(path)}\n{SRC}"
-        os.execv(what, [what] + argv[2:])
+        execv(what, [what] + argv[2:])
     if not (how == "hybrid" or rerun) or not same_python:
         return False
     MEMO, MEMO_FOR, VERSION = memo, os.path.abspath(path), lines[2]

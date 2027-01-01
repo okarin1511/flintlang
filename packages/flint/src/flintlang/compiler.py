@@ -15,6 +15,7 @@ clang++ or g++ at -O2, using a cached precompiled header with clang++.
   flint init [dir]                make Claude Code write Flint in that project
 """
 import ast
+import functools
 import hashlib
 import os
 import shutil
@@ -22,7 +23,7 @@ import sys
 import time
 import tokenize
 
-from flintlang import reasons, unidata
+from flintlang import launch, reasons, unidata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.dirname(HERE)  # the directory holding the flintlang package
@@ -30,18 +31,26 @@ RUNTIME = os.path.join(HERE, "runtime", "flint.h")
 CACHE = os.environ.get("FLINT_CACHE", os.path.join(os.path.expanduser("~"), ".cache", "flint"))
 
 
+WINDOWS = sys.platform == "win32"
+
+
 def _default_cxx():
     # clang++ everywhere it exists. Many Linux systems ship g++ without clang, and Flint builds
     # with either, so fall back rather than fail on a missing compiler. FLINT_CXX always wins.
+    # On Windows: LLVM's clang++, then clang-cl (driven as clang++), then MinGW g++.
     if os.environ.get("FLINT_CXX"):
         return os.environ["FLINT_CXX"]
+    if WINDOWS:
+        return next((c for c in ("clang++", "clang-cl", "g++") if shutil.which(c)), "clang++")
     return "clang++" if shutil.which("clang++") or not shutil.which("g++") else "g++"
 
 
 CXX = _default_cxx()
 # -pthread: the runtime starts a worker thread. macOS links pthread from libSystem either way,
-# Linux needs it named. -ffp-contract=off: no fused multiply-add, same rounding as Python.
-CXXFLAGS = ["-std=c++20", "-O2", "-w", "-pthread", "-ffp-contract=off"]
+# Linux needs it named; Windows has no worker thread. -ffp-contract=off: no fused multiply-add,
+# same rounding as Python.
+CXXFLAGS = ["-std=c++20", "-O2", "-w"] + ([] if WINDOWS else ["-pthread"]) + ["-ffp-contract=off"]
+EXE = ".exe" if WINDOWS else ""
 
 
 def uses_pch(cxx=None):
@@ -53,11 +62,79 @@ def uses_pch(cxx=None):
 def ext_link_flags(platform=None):
     """Link flags for a CPython extension. macOS leaves Python symbols to be found in the
     interpreter at load time. Linux ELF shared objects allow undefined symbols by default,
-    so -shared -fPIC is enough there and libpython stays unlinked."""
+    so -shared -fPIC is enough there and libpython stays unlinked. A Windows DLL must name
+    python3X.dll (windows_flags adds it), and -fPIC means nothing there."""
+    platform = platform or sys.platform
+    if platform == "win32":
+        return ["-shared"]
     flags = ["-shared", "-fPIC"]
-    if (platform or sys.platform) == "darwin":
+    if platform == "darwin":
         flags += ["-undefined", "dynamic_lookup"]
     return flags
+
+
+@functools.lru_cache(maxsize=None)
+def windows_target(cxx=None):
+    """'msvc' or 'mingw': whose headers, C runtime and linker the compiler uses on Windows. LLVM's
+    clang++ targets MSVC, MinGW's g++ (and MSYS2's clang++) MinGW."""
+    import subprocess
+    try:
+        m = subprocess.run(cxx_command(cxx) + ["-dumpmachine"], capture_output=True, text=True).stdout
+    except OSError:
+        m = ""
+    return "msvc" if "msvc" in m else "mingw"
+
+
+def cxx_command(cxx=None):
+    """The compiler's command line start: clang-cl takes MSVC's flags unless told to act as clang++."""
+    cxx = cxx or CXX
+    return [cxx, "--driver-mode=g++"] if os.path.basename(cxx).lower().startswith("clang-cl") else [cxx]
+
+
+def windows_flags(kind, cxx=None):
+    """Extra Windows flags for a compile: kind is 'pch', 'exe' or 'ext' (a .pyd). Empty elsewhere.
+
+    A native binary runs on its main thread, so the linker reserves the 1 GB stack the runtime
+    gets from a thread elsewhere. With MSVC's runtime, __int128 division needs compiler-rt's
+    builtins. MinGW's printf is not exact unless asked (__USE_MINGW_ANSI_STDIO), and its C++
+    runtime is linked in statically: Python does not search PATH for a .pyd's DLLs."""
+    if not WINDOWS:
+        return []
+    cxx = cxx or CXX
+    msvc = windows_target(cxx) == "msvc"
+    flags = ["-D_CRT_SECURE_NO_WARNINGS"] if msvc else ["-D__USE_MINGW_ANSI_STDIO=1"]
+    if kind == "pch":
+        return flags
+    if msvc:
+        flags += compiler_rt(cxx)
+    else:
+        flags += ["-static"]
+    if kind == "exe":
+        return flags + (["-Wl,/STACK:1073741824"] if msvc else ["-Wl,--stack,1073741824"])
+    return flags + windows_python(cxx)
+
+
+def windows_python(cxx=None):
+    """Compiling and linking against the running Python on Windows, which has no python-config:
+    its headers, and its import library (MSVC) or its DLL itself (MinGW's linker reads DLLs)."""
+    import sysconfig
+    inc = ["-I", sysconfig.get_paths()["include"]]
+    lib = "python" + sysconfig.get_config_var("py_version_nodot")
+    if windows_target(cxx or CXX) == "msvc":
+        return inc + ["-L", os.path.join(sys.base_prefix, "libs"), "-l" + lib]
+    return inc + ["-DMS_WIN64", os.path.join(sys.base_prefix, lib + ".dll")]
+
+
+@functools.lru_cache(maxsize=None)
+def compiler_rt(cxx):
+    """clang's builtins library (for __int128 division), which clang does not link for MSVC targets."""
+    import subprocess
+    try:
+        lib = subprocess.run(cxx_command(cxx) + ["--rtlib=compiler-rt", "-print-libgcc-file-name"],
+                             capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return []
+    return [lib] if lib and os.path.exists(lib) else []
 
 
 def python_config():
@@ -4190,8 +4267,8 @@ def build_ext(cpp, modname):
     src = os.path.join(CACHE, f"{modname}.cpp")
     with open(src, "w") as f:
         f.write(cpp)
-    flags = ext_link_flags()
-    r = subprocess.run([CXX] + CXXFLAGS + ["-DFLINT_EXT", "-include", RUNTIME, "-include", unidata.header(CACHE),
+    flags = ext_link_flags() + windows_flags("ext")
+    r = subprocess.run(cxx_command() + CXXFLAGS + ["-DFLINT_EXT", "-include", RUNTIME, "-include", unidata.header(CACHE),
                                            "-I", os.path.dirname(RUNTIME),
                         "-I", sysconfig.get_paths()["include"]] + flags + [src, "-o", so + ".tmp"],
                        capture_output=True, text=True)
@@ -4212,7 +4289,8 @@ def pch():
     p = os.path.join(CACHE, f"flint-{h}.pch")
     if not os.path.exists(p):
         tmp = p + f".{os.getpid()}"
-        subprocess.run([CXX] + CXXFLAGS + ["-x", "c++-header", RUNTIME, "-o", tmp], check=True)
+        subprocess.run(cxx_command() + CXXFLAGS + windows_flags("pch") + ["-x", "c++-header", RUNTIME, "-o", tmp],
+                       check=True)
         os.replace(tmp, p)
     return p
 
@@ -4222,15 +4300,17 @@ def build(path, out):
     cpp = to_cpp(path)
     os.makedirs(CACHE, exist_ok=True)
     key = hashlib.sha1((cpp + open(RUNTIME).read() + version_hash()).encode()).hexdigest()[:16]
-    cached = os.path.join(CACHE, f"bin-{key}")
+    cached = os.path.join(CACHE, f"bin-{key}{EXE}")
     if not os.path.exists(cached):
         src = os.path.join(CACHE, f"src-{key}.cpp")
         with open(src, "w") as f:
             f.write(cpp)
         p = pch()
-        cmd = [CXX] + CXXFLAGS + (["-include-pch", p] if p else []) + ["-include", RUNTIME, "-include", unidata.header(CACHE),
-                                                                      src, "-o", cached + ".tmp"]
-        if cpp.startswith('#include "flint_py.h"'):
+        cmd = cxx_command() + CXXFLAGS + windows_flags("exe") + (["-include-pch", p] if p else []) + \
+            ["-include", RUNTIME, "-include", unidata.header(CACHE), src, "-o", cached + ".tmp"]
+        if cpp.startswith('#include "flint_py.h"') and WINDOWS:
+            cmd += ["-I", os.path.dirname(RUNTIME)] + windows_python()
+        elif cpp.startswith('#include "flint_py.h"'):
             pc = python_config()
             if not (os.path.exists(pc) or shutil.which(pc)):
                 if reasons.machine():
@@ -4253,7 +4333,7 @@ def build(path, out):
         if os.path.exists(out):
             os.remove(out)
         os.link(cached, out) if os.stat(CACHE).st_dev == os.stat(os.path.dirname(os.path.abspath(out))).st_dev \
-            else subprocess.run(["cp", cached, out], check=True)
+            else shutil.copy2(cached, out)
     return cached
 
 
@@ -4375,12 +4455,14 @@ def main(argv):
             return 0
         if cmd == "build":
             out = argv[argv.index("-o") + 1] if "-o" in argv else os.path.splitext(path)[0]
+            if WINDOWS and not out.lower().endswith(".exe"):
+                out += ".exe"  # as gcc and clang name it there; `prog` alone then runs it too
         t0 = time.time()
         if cmd == "run":
             py = os.environ.get("FLINT_PYTHON", sys.executable)
             if not plain_source(path):
                 # Missing, unreadable, a directory, binary, another encoding: CPython says what it says.
-                os.execv(py, [py, path] + argv[2:])
+                launch.execv(py, [py, path] + argv[2:])
             # Remember, per source file version, whether it compiles whole, so a restart skips type inference.
             memo = run_memo(path)
             known = None
@@ -4392,7 +4474,7 @@ def main(argv):
             # If the native run meets something only CPython does exactly, it starts over in CPython.
             os.environ["FLINT_RERUN"] = f"{py}\n{os.path.abspath(path)}\n{SRC}"
             if known and known[0] == "native" and os.path.exists(known[1]):
-                os.execv(known[1], [known[1]] + argv[2:])
+                launch.execv(known[1], [known[1]] + argv[2:])
             if known and known[0] == "hybrid":
                 if os.environ.get("FLINT_REPORT") == "1":
                     reasons.report_hybrid(known[1])
@@ -4431,13 +4513,13 @@ def main(argv):
                     hybrid_main([path] + argv[2:])
                     return 0
                 os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [SRC, os.environ.get("PYTHONPATH")]))
-                os.execv(py, [py, "-c", "import sys; from flintlang.hybrid import main; main(sys.argv[1:])", path] + argv[2:])
-            os.execv(exe, [exe] + argv[2:])
+                launch.execv(py, [py, "-c", "import sys; from flintlang.hybrid import main; main(sys.argv[1:])", path] + argv[2:])
+            launch.execv(exe, [exe] + argv[2:])
         exe = build(path, out)
         if os.environ.get("FLINT_TIME"):
             sys.stderr.write(f"flintc: {time.time() - t0:.3f}s\n")
         if cmd == "run":
-            os.execv(exe, [exe] + argv[2:])
+            launch.execv(exe, [exe] + argv[2:])
         return 0
     except SourceError as e:
         if reasons.machine():
