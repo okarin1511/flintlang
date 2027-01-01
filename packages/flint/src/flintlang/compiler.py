@@ -17,6 +17,7 @@ clang++ or g++ at -O2, using a cached precompiled header with clang++.
 import ast
 import hashlib
 import os
+import re
 import shutil
 import sys
 import time
@@ -469,6 +470,70 @@ def cstr(s):
     return f'Str("{"".join(out)}", {len(b)})'
 
 
+# Calls and methods that never raise natively, so they are not traceback sites (see Compiler.tb_raises).
+# map() is lazy in Python: an error in its function surfaces where the map is consumed, so that is the site.
+TB_SAFE_CALLS = {"len", "range", "enumerate", "zip", "reversed", "isinstance", "abs", "bool", "iter", "map"}
+TB_SAFE_METHODS = {"append", "extend", "add", "discard", "get", "items", "keys", "values", "copy", "clear",
+                   "appendleft", "lower", "upper", "strip", "lstrip", "rstrip", "startswith", "endswith",
+                   "find", "rfind", "count", "setdefault", "insert", "reverse", "isdigit", "isalpha", "isalnum",
+                   "isspace", "islower", "isupper", "replace", "union", "intersection", "difference",
+                   "symmetric_difference", "issubset", "issuperset", "isdisjoint", "update"}
+
+
+def tb_op_raises(op, right, left_kind):
+    """True if the binary operator can raise: division by zero, a negative shift or power, % formatting."""
+    if isinstance(op, ast.Mod) and left_kind in ("str", "bytes"):
+        return True
+    c = right.value if isinstance(right, ast.Constant) and type(right.value) in (int, float) else None
+    if isinstance(op, (ast.Div, ast.FloorDiv, ast.Mod)):
+        return not c
+    if isinstance(op, (ast.LShift, ast.RShift, ast.Pow)):
+        return not (type(c) is int and c >= 0)
+    return False
+
+
+def tb_token_decl(name, code):
+    """`char name = 0; ` if `code` uses the frame token `name`. Each frame's token is a local whose address
+    tells it from the frames it calls. The store matters: clang lets a slot with no access before its
+    first use share an address with another frame's (inlined) token."""
+    return f"char {name} = 0; " if re.search(rf"&{name}\b", code) else ""
+
+
+def c_chars(text):
+    """A C string literal of `text`'s UTF-8 bytes."""
+    out = []
+    for b in text.encode("utf-8", "surrogateescape"):
+        ch = chr(b)
+        out.append("\\" + ch if ch in '"\\' else ch if 32 <= b < 127 and ch != "?" else f"\\{b:03o}")
+    return '"' + "".join(out) + '"'
+
+
+def tb_render(src, span, name):
+    """What Python prints for a frame at `span` in function `name`, after `  File `, with \\x01 for the
+    script's path: (plain, colored or None). The running Python's traceback module renders it, so the
+    source lines and carets follow its rules."""
+    import linecache
+    import traceback
+    key = "\x01"
+    linecache.cache[key] = (len(src), None, src.splitlines(True), key)
+    try:
+        pos = {}
+        if sys.version_info >= (3, 11):
+            pos = dict(end_lineno=span.end_lineno, colno=span.col_offset, end_colno=span.end_col_offset)
+        fs = traceback.FrameSummary(key, span.lineno, name, **pos)
+        ss = traceback.StackSummary()
+        if sys.version_info >= (3, 11):
+            texts = [ss.format_frame_summary(fs)]
+            if sys.version_info >= (3, 13):
+                texts.append(ss.format_frame_summary(fs, colorize=True))
+        else:
+            texts = traceback.StackSummary.from_list([fs]).format()
+    finally:
+        linecache.cache.pop(key, None)
+    texts = [t.split("File ", 1)[1] for t in texts]
+    return texts[0], (texts[1] if len(texts) > 1 else None)
+
+
 class Compiler:
     def __init__(self, path):
         self.path = path
@@ -494,6 +559,16 @@ class Compiler:
         self.known = {}     # hybrid: module globals that exist in Python but are not passed in -> what they are
         self.late = False   # inference: values of unknown type may now link with where they flow (see flow)
         self.cond_only = set()  # id(BoolOp) mixing kinds like str and int: compiled only where a truth value is wanted
+        # Tracebacks (see TbMark in flint.h): a whole program records, for an uncaught exception, the site
+        # Python would show in each frame. tb_src is the program's source; extensions leave it None.
+        self.tb_src = None
+        self.tb_path = None     # the script's absolute path, built into a `flint build` binary
+        self.tb_sites = []      # site number -> (line, function name, text, colored text)
+        self.tb_no = {}         # (span, function name) -> site number
+        self.marks = {}         # id(expr) -> (span node, (function name, token)) for expressions marked as sites
+        self.marks_used = set()
+        self.tb_frame_of = {}   # id(expr) -> the frame it runs in, for the statement being compiled
+        self.tb_handlers = []   # the C++ names of the exceptions the enclosing except clauses handle
 
     # ----- name resolution
 
@@ -2399,13 +2474,18 @@ class Compiler:
         self.g_class_defs(out)
         for fn in called:
             self.cur = fn
+            self.tb_frame = (fn.node.name, "_fr")
             out.append(self.signature(fn) + " {")
+            head = len(out)
             for name, (tv, cname) in fn.locals.items():
                 if name not in fn.params and kind(tv) != "none":
                     out.append(f"  {self.ct(tv)} {cname}{{}};")
                     if (fn.name, cname) in self.ub_vars:
                         out.append(f"  bool ub_{cname} = false;")
             self.g_block(fn.node.body, out, 1)
+            tok = tb_token_decl("_fr", "\n".join(out[head:]))
+            if tok:
+                out.insert(head, "  " + tok.strip())
             out.append("}")
             out.append("")
         self.cur = None
@@ -2429,11 +2509,23 @@ class Compiler:
             out.append("")
         out.append("void flint_main() {")
         out.append(f"  g_py_minor = {PY_MINOR};")
+        self.tb_frame = ("<module>", "_fr")
+        head = len(out)
         if self.non_ascii:  # the program has non-ASCII literals (an extension checked its Python's encoding)
             out.append("  g_uni = true;" if self.ext else "  uni_enter();")
         self.g_block(self.main_body, out, 1)
+        tok = tb_token_decl("_fr", "\n".join(out[head:]))
+        if tok:
+            out.insert(head, "  " + tok.strip())
         out.append("}")
         out.append("")
+        if self.tb_src is not None:
+            rows = [f"  {{{line}, {c_chars(name)}, {c_chars(text)}, {c_chars(color) if color else 'nullptr'}}},"
+                    for line, name, text, color in self.tb_sites] or ['  {0, "", "", nullptr},']
+            out.append("extern const TbSite tb_sites[] = {")
+            out += rows
+            out.append("};")
+            out.append(f"extern const char* const tb_file_default = {c_chars(self.tb_path) if self.tb_path else 'nullptr'};")
         if self.ext:
             modname, names = self.ext
             for name in names:
@@ -2598,6 +2690,170 @@ class Compiler:
             self.g_stmt(s, out, d)
 
     def g_stmt(self, s, out, d):
+        if self.tb_src is None:
+            return self.g_stmt_(s, out, d)
+        frame = self.tb_frame
+        cands = self.tb_sites_of(s, frame)
+        guardable = not isinstance(s, (ast.Return, ast.If, ast.While, ast.For, ast.With, ast.Try))
+        own = [c for c in cands if c[2] is frame]
+        guard = own[0] if guardable and len(own) == 1 else None
+        marked = [c for c in cands if c[1] is not None and not (guard is not None and c is guard)]
+        for span, node, fr in marked:
+            self.marks[id(node)] = (span, fr)
+        start = len(out)
+        try:
+            self.g_stmt_(s, out, d)
+        finally:
+            for _, node, _ in marked:
+                self.marks.pop(id(node), None)
+        if guardable and guard is None:
+            # A site that is not an expression of its own (a subscript assigned to, an assert), or whose
+            # expression the code above did not use as it is: the statement as a whole stands for it.
+            rest = [c for c in own if c[1] is None or id(c[1]) not in self.marks_used]
+            guard = rest[0] if rest else None
+        if guard is not None:
+            ind = "  " * d
+            g = self.fresh("_tg")
+            out.insert(start, f"{ind}{{ TbMark {g}{{{self.tb_site(guard[0], frame)}, &{frame[1]}}};")
+            out.append(f"{ind}{g}.on = false; }}")
+
+    # ----- tracebacks
+
+    def tb_site(self, span, frame):
+        """The number of the site Python shows as `span` (an AST node) in function frame[0]."""
+        key = (span.lineno, span.end_lineno, span.col_offset, span.end_col_offset, frame[0])
+        if key not in self.tb_no:
+            self.tb_no[key] = len(self.tb_sites)
+            self.tb_sites.append((span.lineno, frame[0]) + tb_render(self.tb_src, span, frame[0]))
+        return self.tb_no[key]
+
+    def tb_raises(self, n):
+        """True if evaluating `n` itself (not its operands) can raise a Python exception natively."""
+        def k(x):
+            try:
+                return kind(self.t(x))
+            except Exception:  # noqa: BLE001 - an untyped node: assume the worst
+                return None
+        if isinstance(n, ast.Call):
+            tag = self.ck.get(id(n))
+            if tag is None:
+                return False  # the exception a raise statement makes
+            if tag[0] == "b":
+                return tag[1] not in TB_SAFE_CALLS
+            if tag[0] == "m":
+                return tag[2] not in TB_SAFE_METHODS
+            return True
+        if isinstance(n, ast.Subscript):
+            return not isinstance(n.slice, ast.Slice) and k(n.value) != "tuple"
+        if isinstance(n, ast.BinOp):
+            return tb_op_raises(n.op, n.right, k(n.left))
+        if isinstance(n, ast.Compare):
+            return any(self.has_obj(self.t(x)) for x in [n.left] + n.comparators if k(x) is not None)
+        if isinstance(n, ast.Name):
+            return id(n) in self.ub_reads and id(n) in self.bind and bool(self.ub_flag(self.bind[id(n)]))
+        return False
+
+    def tb_walk(self, n, frame, out):
+        """Adds (span, node, frame) for each expression in `n` that can raise, with the frame it runs in:
+        a lambda and a generator expression (in Python 3.10 and 3.11 any comprehension) are frames of their own."""
+        if n is None:
+            return
+        self.tb_frame_of[id(n)] = frame
+        if isinstance(n, ast.Lambda):
+            self.tb_walk(n.body, ("<lambda>", f"_frl{self.scope_no(n)}"), out)
+            return
+        comp = {ast.GeneratorExp: "<genexpr>"}
+        if PY_MINOR < 12:
+            comp.update({ast.ListComp: "<listcomp>", ast.SetComp: "<setcomp>", ast.DictComp: "<dictcomp>"})
+        if type(n) in comp:
+            inner = (comp[type(n)], f"_frg{self.scope_no(n)}")
+            for i, gen in enumerate(n.generators):
+                self.tb_walk(gen.iter, frame if i == 0 else inner, out)  # the first is evaluated outside
+                for c in gen.ifs:
+                    self.tb_walk(c, inner, out)
+            for e in ([n.key, n.value] if isinstance(n, ast.DictComp) else [n.elt]):
+                self.tb_walk(e, inner, out)
+            return
+        if isinstance(n, ast.FormattedValue) and self.has_obj(self.t(n.value)):
+            out.append((n, None, frame))  # its __str__ or __repr__, at the {...}; g_fstring makes it a site
+        if isinstance(n, ast.expr) and self.tb_raises(n):
+            markable = not (isinstance(n, ast.Call) and kind(self.t(n)) == "none")
+            out.append((n, n if markable else None, frame))
+        for c in ast.iter_child_nodes(n):
+            if isinstance(c, (ast.expr, ast.keyword, ast.comprehension)):
+                self.tb_walk(c, frame, out)
+
+    def tb_sites_of(self, s, frame):
+        """The places in statement `s` (not in the statements inside it) that can raise, in the order
+        Python evaluates them: (span, expression to mark or None, frame)."""
+        out = []
+        self.tb_frame_of = {}
+
+        def w(n):
+            self.tb_walk(n, frame, out)
+
+        def target(t):
+            if isinstance(t, ast.Subscript):
+                w(t.value)
+                w(t.slice)
+                if not isinstance(t.slice, ast.Slice):
+                    out.append((t, None, frame))
+            elif isinstance(t, (ast.Tuple, ast.List)):
+                for e in t.elts:
+                    target(e)
+            elif isinstance(t, ast.Starred):
+                target(t.value)
+            elif isinstance(t, ast.Attribute):
+                w(t.value)
+        if isinstance(s, (ast.Expr, ast.Return)):
+            w(s.value)
+        elif isinstance(s, ast.Assign):
+            w(s.value)
+            for t in s.targets:
+                target(t)
+        elif isinstance(s, ast.AnnAssign):
+            if s.value is not None:
+                w(s.value)
+                target(s.target)
+        elif isinstance(s, ast.AugAssign):
+            target(s.target)
+            w(s.value)
+            if tb_op_raises(s.op, s.value, None):
+                out.append((s, None, frame))
+        elif isinstance(s, (ast.If, ast.While)):
+            w(s.test)
+        elif isinstance(s, ast.For):
+            w(s.iter)
+            if isinstance(s.iter, ast.Call) and self.ck.get(id(s.iter)) == ("b", "map"):
+                out.append((s.iter, s.iter, frame))  # the loop consumes the map
+        elif isinstance(s, ast.With):
+            for item in s.items:
+                w(item.context_expr)
+        elif isinstance(s, ast.Raise):
+            if s.exc is not None:
+                w(s.exc)
+                out.append((s, None, frame))
+        elif isinstance(s, ast.Assert):
+            w(s.test)
+            w(s.msg)
+            out.append((s.test, None, frame))
+        elif isinstance(s, ast.Delete):
+            for t in s.targets:
+                target(t)
+        return out
+
+    def tb_token(self, n, k, code):
+        """The declaration of the token of the frame a lambda or comprehension `n` runs in, if `code` uses it."""
+        return tb_token_decl(f"_fr{k}{self.scope_no(n)}", code)
+
+    def tb_die(self, it):
+        """`die(` for an error raised while looping over `it`, as its own site when tracebacks are on."""
+        frame = self.tb_frame_of.get(id(it), getattr(self, "tb_frame", None))
+        if self.tb_src is None or frame is None:
+            return "die("
+        return f"die_at({self.tb_site(it, frame)}, &{frame[1]}, "
+
+    def g_stmt_(self, s, out, d):
         ind = "  " * d
         if isinstance(s, ast.Expr):
             if isinstance(s.value, ast.Constant):
@@ -2677,8 +2933,12 @@ class Compiler:
         elif isinstance(s, ast.Raise):
             e = s.exc
             if e is None:
-                out.append(f"{ind}throw;")  # inside a catch block: the exception being handled
+                # inside a catch block: the exception being handled, with the traceback it had
+                restore = f"tb_restore({self.tb_handlers[-1]}); " if self.tb_src is not None and self.tb_handlers else ""
+                out.append(f"{ind}{{ {restore}throw; }}")
             elif isinstance(e, ast.Name) and id(e) in self.nt and kind(self.t(e)) == "exc":
+                if self.tb_src is not None:  # its traceback goes on, from this line
+                    out.append(f"{ind}tb_restore({self.g(e)}); g_tb_tok = nullptr;")
                 out.append(f"{ind}throw FlintRaise({self.g(e)});")
             else:
                 f = e.func if isinstance(e, ast.Call) else e
@@ -2714,9 +2974,17 @@ class Compiler:
             out.append(f"{ind}{{ std::optional<FlintRaise> {pend};")
             out.append(f"{ind}try {{")
             self.g_try_except(s, out, d + 1)
-            out.append(f"{ind}}} catch (FlintRaise& _x) {{ {pend} = _x; }}")
-            self.g_block(s.finalbody, out, d)
-            out.append(f"{ind}if ({pend}) throw *{pend}; }}")
+            if self.tb_src is None:
+                out.append(f"{ind}}} catch (FlintRaise& _x) {{ {pend} = _x; }}")
+                self.g_block(s.finalbody, out, d)
+                out.append(f"{ind}if ({pend}) throw *{pend}; }}")
+                return
+            # The pending exception keeps its traceback, and is the context of one the finally block raises.
+            out.append(f"{ind}}} catch (FlintRaise& _x) {{ {pend} = _x; tb_catch(*{pend}); }}")
+            out.append(f"{ind}{{ TbHandling {pend}_h({pend} ? &*{pend} : nullptr);")
+            self.g_block(s.finalbody, out, d + 1)
+            out.append(f"{ind}}}")
+            out.append(f"{ind}if ({pend}) {{ tb_restore(*{pend}); throw *{pend}; }} }}")
         else:
             self.g_try_except(s, out, d)
 
@@ -2737,9 +3005,15 @@ class Compiler:
         for i, h in enumerate(s.handlers):
             cond = " || ".join(f'exc_is({e}, "{t}")' for t in self.exc_types(h))
             out.append(f"{ind}  {'if' if i == 0 else '} else if'} ({cond}) {{")
+            if self.tb_src is not None:
+                out.append(f"{ind}    tb_catch({e}); TbHandling {e}_h(&{e});")
             if h.name:
                 out.append(f"{ind}    FlintRaise x{self.scope_no(h)}_{h.name} = {e};")
-            self.g_block(h.body, out, d + 2)
+            self.tb_handlers.append(e)
+            try:
+                self.g_block(h.body, out, d + 2)
+            finally:
+                self.tb_handlers.pop()
         out.append(f"{ind}  }} else throw;")
         out.append(f"{ind}}}")
         if ok:
@@ -2953,7 +3227,7 @@ class Compiler:
             dd = self.fresh("_d")
             out.append(f"{ind}auto {dd} = {self.g(it.func.value)};")
             dt = self.t(it.func.value)
-            self.g_dict_loop(dd, i, out, ind)
+            self.g_dict_loop(dd, i, out, ind, self.tb_die(it))
             kt, vt = arg(dt, 0), arg(dt, 1)
             k = f"{dd}.d->keys[{i}]"
             v = f"({self.ct(vt)}){dd}.d->vals[{i}]"
@@ -3013,12 +3287,12 @@ class Compiler:
             n0 = self.fresh("_n")
             out.append(f"{ind}i64 {n0} = {tmp}.s->used;")
             out.append(f"{ind}for (size_t {i} = 0;; {i}++) {{")
-            out.append(f'{ind}  if ({tmp}.s->used != {n0}) die("RuntimeError", "Set changed size during iteration");')
+            out.append(f'{ind}  if ({tmp}.s->used != {n0}) {self.tb_die(it)}"RuntimeError", "Set changed size during iteration");')
             out.append(f"{ind}  while ({i} <= {tmp}.s->mask && {tmp}.s->table[{i}].st != 1) {i}++;")
             out.append(f"{ind}  if ({i} > {tmp}.s->mask) break;")
             body(out, d + 1, f"{tmp}.s->table[{i}].key", arg(t, 0))
         elif k == "dict":
-            self.g_dict_loop(tmp, i, out, ind)
+            self.g_dict_loop(tmp, i, out, ind, self.tb_die(it))
             body(out, d + 1, f"{tmp}.d->keys[{i}]", arg(t, 0))
         elif k == "tuple":
             elts = arg_list(t)
@@ -3039,12 +3313,12 @@ class Compiler:
             raise FlintError(it, f"cannot loop over a {show(t)}")
         out.append(f"{ind}}}")
 
-    def g_dict_loop(self, dv, i, out, ind):
+    def g_dict_loop(self, dv, i, out, ind, die="die("):
         """Opens a loop over a dict's live entries that stops, as Python does, if the dict changes size."""
         n0 = self.fresh("_n")
         out.append(f"{ind}i64 {n0} = {dv}.d->live;")
         out.append(f"{ind}for (size_t {i} = 0;; {i}++) {{")
-        out.append(f'{ind}  if ({dv}.d->live != {n0}) die("RuntimeError", "dictionary changed size during iteration");')
+        out.append(f'{ind}  if ({dv}.d->live != {n0}) {die}"RuntimeError", "dictionary changed size during iteration");')
         out.append(f"{ind}  if ({i} >= {dv}.d->keys.size()) break;")
         out.append(f"{ind}  if ({dv}.d->dead[{i}]) continue;")
 
@@ -3138,6 +3412,14 @@ class Compiler:
     def g(self, n):
         if id(n) in self.held:
             return self.held[id(n)]
+        code = self.g_(n)
+        m = self.marks.get(id(n))
+        if m is None:
+            return code
+        self.marks_used.add(id(n))
+        return f"TbMark{{{self.tb_site(*m)}, &{m[1][1]}}}.pass({code})"
+
+    def g_(self, n):
         tv = self.t(n)
         if isinstance(n, ast.Constant):
             v = n.value
@@ -3552,9 +3834,15 @@ class Compiler:
                         (kind(self.t(v.value)) or "").startswith("obj:"):
                     raise FlintError(v, "a format spec on an object is not in Flint v0")
                 if spec:
-                    parts.append(f'fmt(_s, {x}, "{spec_lit(spec)}");')
+                    part = f'fmt(_s, {x}, "{spec_lit(spec)}");'
                 else:
-                    parts.append(f"put(_s, {x});")
+                    part = f"put(_s, {x});"
+                frame = self.tb_frame_of.get(id(v))
+                if self.tb_src is not None and frame is not None and self.has_obj(self.t(v.value)):
+                    # formatting an object runs its __str__ or __repr__: the value is the site
+                    m = self.fresh("_tm")
+                    part = f"{{ TbMark {m}{{{self.tb_site(v, frame)}, &{frame[1]}}}; {part} {m}.on = false; }}"
+                parts.append(part)
         return f"([&]() {{ std::string _s; {' '.join(parts)} return mkstr(_s); }}())"
 
     def g_comp(self, n):
@@ -3596,7 +3884,8 @@ class Compiler:
                     build(i + 1, o2, d2)
             self.g_loop(g.iter, body, o, dd)
         build(0, lines, 0)
-        return f"([&]() {{ {ct} _r; {' '.join(decls)} {' '.join(lines)} return _r; }}())"
+        inner = f"{ct} _r; {' '.join(decls)} {' '.join(lines)} return _r;"
+        return f"([&]() {{ {self.tb_token(n, 'g', inner)}{inner} }}())"
 
     def g_fused(self, gen, init, step, result):
         """Loop over a generator expression without building a list: sum/any/all/min/max."""
@@ -3622,7 +3911,8 @@ class Compiler:
                     build(i + 1, o2, d2)
             self.g_loop(g.iter, body, o, dd)
         build(0, lines, 0)
-        return f"([&]() {{ {init} {' '.join(decls)} {' '.join(lines)} {result} }}())"
+        inner = f"{init} {' '.join(decls)} {' '.join(lines)} {result}"
+        return f"([&]() {{ {self.tb_token(gen, 'g', inner)}{inner} }}())"
 
     def g_key(self, kw, el):
         k = kw.get("key")
@@ -3632,7 +3922,8 @@ class Compiler:
         if isinstance(k, ast.Lambda):
             p = k.args.args[0].arg
             no = self.scope_no(k)
-            return f"[&](const {ect}& l{no}_{p}) {{ return {self.g(k.body)}; }}"
+            body = self.g(k.body)
+            return f"[&](const {ect}& l{no}_{p}) {{ {self.tb_token(k, 'l', body)}return {body}; }}"
         if isinstance(k, ast.Name) and k.id in self.fns:
             return f"[&](const {ect}& _a) {{ return f_{k.id}(_a); }}"
         c = self.canonical(k)
@@ -3843,7 +4134,8 @@ class Compiler:
             rt = arg(tv, 0)
             if isinstance(fn, ast.Lambda):
                 p = fn.args.args[0].arg
-                f = f"[&](const {self.ct(el)}& l{self.scope_no(fn)}_{p}) {{ return {self.g(fn.body)}; }}"
+                body = self.g(fn.body)
+                f = f"[&](const {self.ct(el)}& l{self.scope_no(fn)}_{p}) {{ {self.tb_token(fn, 'l', body)}return {body}; }}"
             elif isinstance(fn, ast.Name) and fn.id in self.fns:
                 f = f"[&](const {self.ct(el)}& _a) {{ return f_{fn.id}(_a); }}"
             else:
@@ -4139,7 +4431,9 @@ def target_names(t):
 
 # ---------- driver
 
-def to_cpp(path):
+def to_cpp(path, standalone=False):
+    """C++ for the program at `path`. A standalone binary (`flint build`) knows the script's path for its
+    tracebacks; under `flint run` it is passed in, so one binary serves wherever the script is."""
     try:
         with tokenize.open(path) as f:  # as Python reads source: UTF-8, or the coding line's encoding
             src = f.read()
@@ -4154,6 +4448,9 @@ def to_cpp(path):
         raise FlintError(type("N", (), {"lineno": e.lineno or 0, "col_offset": (e.offset or 1) - 1})(),
                          f"syntax error: {e.msg}")
     c = Compiler(path)
+    c.tb_src = src
+    if standalone:
+        c.tb_path = os.path.abspath(path)
     c.infer(tree)
     cpp = c.generate()
     return ('#include "flint_py.h"\n' + cpp) if (c.pymods or c.pyfrom) else cpp
@@ -4219,7 +4516,7 @@ def pch():
 
 def build(path, out):
     import subprocess
-    cpp = to_cpp(path)
+    cpp = to_cpp(path, standalone=out is not None)
     os.makedirs(CACHE, exist_ok=True)
     key = hashlib.sha1((cpp + open(RUNTIME).read() + version_hash()).encode()).hexdigest()[:16]
     cached = os.path.join(CACHE, f"bin-{key}")
