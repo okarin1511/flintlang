@@ -8,6 +8,14 @@ same version. The rule behind most entries: every observable difference from CPy
 
 ### Changed
 
+- An uncaught exception in native code prints python3's whole traceback, not just its last line:
+  `File "...", line N, in f` with the source line and carets for each frame, chained exceptions
+  (`During handling of the above exception...`), `[Previous line repeated N more times]`, and Python
+  3.13's colors on a terminal ([#23](https://github.com/okarin1511/flintlang/issues/23)). Each place
+  that can raise is rendered by Python's own `traceback` module at compile time. At run time a frame's
+  site is recorded only while an exception unwinds, so code that doesn't raise runs as fast as before.
+  FLINT.md lists the cases that still differ.
+
 - The Claude Code plugin's skill has agents write for the native subset from the first draft, and
   run every program as `FLINT_REPORT=1 flint run`, fixing what it reports. On 20 tasks (Sonnet, one
   run each), programs that compiled whole went from 9/20 with the previous skill to 15/20. All 20

@@ -252,8 +252,10 @@ against rouge-score's (`make bench-rouge`). Install with `pip install rouge-flin
   try/except/else/finally and raising builtin exceptions compile natively; inheritance, properties,
   other dunders, user exception classes, generators and nested functions do not. Code that uses
   them runs in CPython: correct, but not faster. Loop outlining still compiles the loops around them.
-- **An uncaught exception in native code prints Python's last traceback line** (and exits with 1),
-  not the whole traceback; in hybrid mode the traceback is Python's own.
+- **Tracebacks from native code are Python's, with a few gaps.** An uncaught exception prints the
+  whole `Traceback (most recent call last):` block python3 prints, frames, source lines, carets,
+  chained exceptions and colors included, and exits with 1. In hybrid mode the traceback is Python's
+  own, but a function that ran natively shows no frame of its own. [FLINT.md](packages/flint/src/flintlang/FLINT.md#tracebacks) lists what differs.
 - **Big ints run in CPython.** Native ints are 64-bit. `flint run` notices and reruns the program in
   CPython before any output is seen; a standalone `flint build` binary stops with an `OverflowError`
   instead of printing a wrong number.
