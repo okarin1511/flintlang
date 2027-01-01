@@ -32,3 +32,27 @@ jobs:
       - run: make test
         env:
           FLINT_CXX: ${{ matrix.cxx }}
+
+  windows:
+    # Windows is being brought up (#20): a failure here does not fail the workflow, and the job is not
+    # a required check. LLVM's clang++ (targeting MSVC) and MinGW's g++ both come with the runner.
+    name: test (windows-latest, ${{ matrix.cxx }})
+    runs-on: windows-latest
+    continue-on-error: true
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cxx: [clang++, g++]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: make setup PY=.venv/Scripts/python.exe
+        env:
+          PYTHON_VERSION: "3.13"
+      - run: make test-flint PY=.venv/Scripts/python.exe
+        env:
+          FLINT_CXX: ${{ matrix.cxx }}
