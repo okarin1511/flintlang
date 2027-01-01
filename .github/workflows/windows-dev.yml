@@ -35,6 +35,7 @@ jobs:
           .venv/Scripts/python.exe -m flintlang run big.py; echo "exit $?"
         env:
           FLINT_CXX: ${{ matrix.cxx }}
-      - run: .venv/Scripts/python.exe -m pytest -q --maxfail=40 -p no:cacheprovider packages/flint/tests 2>&1 | tail -400; exit ${PIPESTATUS[0]}
+      - run: .venv/Scripts/python.exe -m pytest -q --maxfail=60 -p no:cacheprovider packages/flint/tests 2>&1 | tail -600; exit ${PIPESTATUS[0]}
         env:
           FLINT_CXX: ${{ matrix.cxx }}
+          PYTHONUTF8: "1"
