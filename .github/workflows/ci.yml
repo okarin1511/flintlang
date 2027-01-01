@@ -56,3 +56,6 @@ jobs:
       - run: make test-flint PY=.venv/Scripts/python.exe
         env:
           FLINT_CXX: ${{ matrix.cxx }}
+          # The test programs print text that the runner's cp1252 cannot encode, which python3 itself
+          # fails on; UTF-8 mode (the default from Python 3.15) lets both sides print it.
+          PYTHONUTF8: "1"
