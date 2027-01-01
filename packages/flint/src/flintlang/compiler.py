@@ -4265,7 +4265,7 @@ def build_ext(cpp, modname):
     if os.path.exists(so):
         return so
     src = os.path.join(CACHE, f"{modname}.cpp")
-    with open(src, "w") as f:
+    with open(src, "w", encoding="utf-8") as f:
         f.write(cpp)
     flags = ext_link_flags() + windows_flags("ext")
     r = subprocess.run(cxx_command() + CXXFLAGS + ["-DFLINT_EXT", "-include", RUNTIME, "-include", unidata.header(CACHE),
@@ -4299,11 +4299,11 @@ def build(path, out):
     import subprocess
     cpp = to_cpp(path)
     os.makedirs(CACHE, exist_ok=True)
-    key = hashlib.sha1((cpp + open(RUNTIME).read() + version_hash()).encode()).hexdigest()[:16]
+    key = hashlib.sha1((cpp + open(RUNTIME, encoding="utf-8").read() + version_hash()).encode()).hexdigest()[:16]
     cached = os.path.join(CACHE, f"bin-{key}{EXE}")
     if not os.path.exists(cached):
         src = os.path.join(CACHE, f"src-{key}.cpp")
-        with open(src, "w") as f:
+        with open(src, "w", encoding="utf-8") as f:
             f.write(cpp)
         p = pch()
         cmd = cxx_command() + CXXFLAGS + windows_flags("exe") + (["-include-pch", p] if p else []) + \
@@ -4357,16 +4357,16 @@ CLAUDE_LINE = ("Write new standalone programs and scripts in Flint (Python synta
 
 def init(target):
     """Installs the Flint skill and a CLAUDE.md line into a project, so Claude Code writes Flint by default."""
-    with open(os.path.join(HERE, "FLINT.md")) as f:
+    with open(os.path.join(HERE, "FLINT.md"), encoding="utf-8") as f:
         ref = f.read()
     skill_dir = os.path.join(target, ".claude", "skills", "flint")
     os.makedirs(skill_dir, exist_ok=True)
-    with open(os.path.join(skill_dir, "SKILL.md"), "w") as f:
+    with open(os.path.join(skill_dir, "SKILL.md"), "w", encoding="utf-8") as f:
         f.write(SKILL + ref.split("\n", 1)[1])
     md = os.path.join(target, "CLAUDE.md")
-    existing = open(md).read() if os.path.exists(md) else ""
+    existing = open(md, encoding="utf-8").read() if os.path.exists(md) else ""
     if CLAUDE_LINE not in existing:
-        with open(md, "a") as f:
+        with open(md, "a", encoding="utf-8") as f:
             f.write(("\n" if existing and not existing.endswith("\n") else "") + CLAUDE_LINE + "\n")
     sys.stdout.write(f"flint: installed the skill in {skill_dir} and the default in {md}\n")
     return 0
@@ -4380,7 +4380,7 @@ def build_web(path, out, node=False):
         raise FlintError(type("N", (), {"lineno": 1, "col_offset": 0})(), "Python libraries are not available in --web builds")
     os.makedirs(CACHE, exist_ok=True)
     src = os.path.join(CACHE, "web-" + hashlib.sha1(cpp.encode()).hexdigest()[:16] + ".cpp")
-    with open(src, "w") as f:
+    with open(src, "w", encoding="utf-8") as f:
         f.write("#include <emscripten.h>\n" + cpp)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     r = subprocess.run([os.environ.get("FLINT_EMCC", "em++"), "-std=c++20", "-O3", "-w", "-include", RUNTIME,
@@ -4427,7 +4427,7 @@ def save_memo(memo, what):
         return
     try:
         os.makedirs(CACHE, exist_ok=True)
-        with open(memo + f".{os.getpid()}", "w") as f:
+        with open(memo + f".{os.getpid()}", "w", encoding="utf-8") as f:
             f.write(what)
         os.replace(memo + f".{os.getpid()}", memo)
     except OSError:
@@ -4467,7 +4467,7 @@ def main(argv):
             memo = run_memo(path)
             known = None
             try:
-                with open(memo) as f:
+                with open(memo, encoding="utf-8") as f:
                     known = f.read().split("\t", 1)
             except OSError:
                 pass

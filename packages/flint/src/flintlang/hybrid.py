@@ -513,7 +513,7 @@ class Hybrid:
             line = int(line) + self.defs[name].lineno
             return self.no(name, sig, f"line {line}: {msg}", [line, int(col) if col else None])
         if os.path.exists(failed):  # same code, same Flint: it failed last time, so skip straight to Python
-            with open(failed) as f:
+            with open(failed, encoding="utf-8") as f:
                 line, col, msg = (f.read().split("\t", 2) + ["", ""])[:3]
             return fail(line, col, msg)
         try:
@@ -522,7 +522,7 @@ class Hybrid:
         except flintc.FlintError as e:
             line = str(e.line - target.lineno) if e.line else ""
             os.makedirs(launch.CACHE, exist_ok=True)
-            with open(failed, "w") as f:
+            with open(failed, "w", encoding="utf-8") as f:
                 f.write(f"{line}\t{e.col if e.line else ''}\t{e.msg}")
             return fail(line, e.col if e.line else "", e.msg)
         except Exception as e:  # noqa: BLE001 - a compiler or backend bug must not break the program
@@ -533,7 +533,7 @@ class Hybrid:
             # The same code fails the same way: remember it like a built extension, so it is not rebuilt every run.
             try:
                 os.makedirs(flintc.CACHE, exist_ok=True)
-                with open(failed, "w") as f:
+                with open(failed, "w", encoding="utf-8") as f:
                     f.write(f"\t\t{why}")
             except OSError:
                 pass
@@ -897,7 +897,7 @@ def write_json_report(h, path):
     from flintlang import reasons
     hybrid_why = None
     try:
-        with open(run_memo(path)) as f:
+        with open(run_memo(path), encoding="utf-8") as f:
             how, _, what = f.read().partition("\t")
         hybrid_why = what.partition("\t")[0] if how == "hybrid" else None
     except OSError:
@@ -919,7 +919,7 @@ def write_json_report(h, path):
     if hybrid_why:
         entry["hybrid_code"] = reasons.code(hybrid_why)
     try:
-        with open(REPORT_JSON, "a") as f:
+        with open(REPORT_JSON, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry) + "\n")
     except OSError as e:
         sys.stderr.write(f"flint: cannot write FLINT_REPORT_JSON ({e})\n")

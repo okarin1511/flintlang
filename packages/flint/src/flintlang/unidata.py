@@ -83,7 +83,7 @@ def header(cache):
     if not os.path.exists(path):
         os.makedirs(cache, exist_ok=True)
         tmp = f"{path}.{os.getpid()}"
-        with open(tmp, "w") as f:
+        with open(tmp, "w", encoding="utf-8") as f:
             f.write(generate())
         os.replace(tmp, path)
     return path
