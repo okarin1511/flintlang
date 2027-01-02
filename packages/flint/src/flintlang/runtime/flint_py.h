@@ -103,6 +103,11 @@ inline bool truthy(const Py& p) { int r = PyObject_IsTrue(p.o); if (r < 0) py_fa
 inline i64 len(const Py& p) { Py_ssize_t n = PyObject_Length(p.o); if (n < 0) py_fail(); return n; }
 inline void put(std::string& o, const Py& p) { put(o, py_str(p)); }
 inline void putr(std::string& o, const Py& p) { Py r(PyObject_Repr(p.o)); put(o, py_str(r)); }
+// A format spec on a Python value goes to its own __format__ (numpy numbers, Decimal, datetime, ...).
+inline void fmt(std::string& o, const Py& p, const char* spec) {
+  Py sp(PyUnicode_FromString(spec));
+  put(o, py_str(Py(PyObject_Format(p.o, sp.o))));
+}
 
 // ---------- operations
 inline Py py_attr(const Py& o, const char* a) { return Py(PyObject_GetAttrString(o.o, a)); }

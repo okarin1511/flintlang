@@ -1794,10 +1794,22 @@ inline void fmt(std::string& o, Str s, const char* spec) {
   std::string b(s.p, (size_t)keep);
   pad(o, b, p, '<');
 }
+// Containers, bytes and exceptions have no __format__ of their own: object.__format__ takes only an
+// empty spec and raises TypeError for any other, naming the type as Python does. (The compiler keeps a spec
+// on any other value out of native code; % formatting still instantiates fmt for every argument type.)
+template <class T> const char* py_tname(const T&) { return "object"; }
+template <class T> const char* py_tname(const List<T>&) { return "list"; }
+template <class... Ts> const char* py_tname(const std::tuple<Ts...>&) { return "tuple"; }
+template <class T> const char* py_tname(const Set<T>&) { return "set"; }
+template <class T> const char* py_tname(const Deque<T>&) { return "collections.deque"; }
+template <class K, class V> const char* py_tname(const Dict<K, V>& d) {
+  return d.d->flavor == D_DICT ? "dict" : d.d->flavor == D_COUNTER ? "Counter" : "collections.defaultdict";
+}
+inline const char* py_tname(const Bytes&) { return "bytes"; }
+inline const char* py_tname(const FlintRaise& e) { return e.kind; }
 template <class T> void fmt(std::string& o, const T& x, const char* spec) {
-  std::string b;
-  put(b, x);
-  pad(o, b, parse_spec(spec), '<');
+  if (*spec) die("TypeError", std::string("unsupported format string passed to ") + py_tname(x) + ".__format__");
+  put(o, x);
 }
 
 inline const char* pct_lit(std::string& o, const char* f) {
